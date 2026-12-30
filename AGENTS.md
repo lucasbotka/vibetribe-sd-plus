@@ -5,7 +5,7 @@ VibeTribe is two Stream Deck MK.2 plugins from one repo, split by job (ADR 0020)
 - **VibeTribe Code** (`packages/plugin-code`, `dev.h2k.vibetribe`) shows all of a developer's Claude Code and opencode sessions (Windows, WSL, Claude Desktop, Remote Control): who needs attention, since when, and one press opens the session. It also shows the 5-hour and weekly limits and extra usage. opencode sessions come from a plugin that setup puts into opencode (ADR 0015).
 - **VibeTribe CI** (`packages/plugin-ci`, `dev.h2k.vibetribe-ci`) shows what is red or waiting in GitLab pipelines, and one press opens the problem. It runs without the hub.
 
-- Binding specs (German): `docs/superpowers/specs/2026-10-10-vibetribe-design.md` (Code), `docs/superpowers/specs/2026-12-05-gitlab-pipelines-design.md` (CI behaviour), `docs/superpowers/specs/2026-12-18-plugin-split-design.md` (the split), `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md` (Stream Deck +)
+- Binding specs (German unless noted): `docs/superpowers/specs/2026-10-10-vibetribe-design.md` (Code), `docs/superpowers/specs/2026-12-05-gitlab-pipelines-design.md` (CI behaviour), `docs/superpowers/specs/2026-12-18-plugin-split-design.md` (the split), `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md` (Stream Deck +), `docs/superpowers/specs/2026-12-31-limit-forecast-design.md` (limit forecast on the limits dial, English)
 - What this fork changes and how it follows the original: `docs/fork.md`
 - Decisions: `docs/adr/`
 - All commands and debugging: `docs/development.md`

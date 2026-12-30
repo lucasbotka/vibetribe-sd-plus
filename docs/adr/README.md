@@ -30,3 +30,5 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0024](0024-wsl-posts-through-windows-curl.md) | Hooks in WSL post through Windows' curl.exe | accepted |
 | [0025](0025-stream-deck-plus-as-a-second-device.md) | Stream Deck + as a second device, touch strip drawn by `render` | accepted |
 | [0026](0026-running-time-ticks-every-second.md) | The running time ticks every second in its first minute | accepted |
+| [0027](0027-limits-dial-pages-through-views.md) | The limits dial pages through views; each dial keeps its own | accepted |
+| [0028](0028-limit-forecast-from-the-trail-of-readings.md) | The limit forecast comes from the trail of readings | accepted |
