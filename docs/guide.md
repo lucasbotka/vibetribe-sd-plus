@@ -46,14 +46,25 @@ Page 2  │ Slot 5 │ Slot 6 │ Slot 7 │ Slot 8
 
 On a Stream Deck + the live key opens a profile of its own: **Back**, **Inbox** and six slots on the keys, the overview in the touch strip.
 
-| Dial | Strip | Push the dial or tap the strip | Hold (≥ 600 ms) |
-|---|---|---|---|
-| 1 | empty | – | – |
-| 2 **Limits** | 5-hour and weekly limit as bars with pace marker and reset time | refresh both; while it shows `Sign in` or `Login 2d`, [sign in](#sign-in) | sign in while it shows `Sign in` or `Login 2d` |
-| 3 **Extra Usage** | amount against your monthly cap | open `claude.ai/settings/usage`, or [sign in](#sign-in) | sign in while it shows `Sign in` |
-| 4 **Status** | the sources, a problem first | show all sources for 5 s | open the debug page |
+| Dial | Strip | Turn | Push the dial or tap the strip | Hold (≥ 600 ms) |
+|---|---|---|---|---|
+| 1 | empty | – | – | – |
+| 2 **Limits** | 5-hour and weekly limit as bars with pace marker and reset time; or the forecast for one of them | next view: limits, 5-hour forecast, weekly forecast | refresh both; while it shows `Sign in` or `Login 2d`, [sign in](#sign-in) | sign in while it shows `Sign in` or `Login 2d` |
+| 3 **Extra Usage** | amount against your monthly cap | – | open `claude.ai/settings/usage`, or [sign in](#sign-in) | sign in while it shows `Sign in` |
+| 4 **Status** | the sources, a problem first | – | show all sources for 5 s | open the debug page |
 
-Turning a dial does nothing yet.
+**Forecast.** A forecast view draws how the limit was used since its window began and where the current speed leads:
+
+| On the strip | Meaning |
+|---|---|
+| `Out 16:05` (week: `Thu 14:00`), in amber | at the current speed the limit is used up at that time, before it resets; the amber band is the time without it |
+| `Lasts` | the limit lasts until the reset; the dashed line ends at the use to expect then |
+| `Used up` | the limit is at 100 % |
+| `24 %/h`, `19 %/day` | the speed: the rise over the last 30 minutes (week: 24 hours) |
+
+A new window shows no forecast in its first 15 minutes. The speed follows your work with a delay of a few minutes, because a new reading arrives about every 5 minutes.
+
+Each dial remembers its view. To see limits and a forecast side by side, drag the action **Limits** onto a second dial and turn it.
 
 Slots are stable: a session keeps its slot for as long as it lives. Sessions that need attention push calm ones out of the slots; those that need attention and still have no key are counted on the inbox as `+N`; calm ones without a key are not counted. Add as many slot keys as you like – the plugin uses every one you place.
 

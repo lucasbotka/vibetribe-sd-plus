@@ -18,6 +18,6 @@
 - **A choice in the property inspector:** a second place for what the dial already does. Rejected.
 
 ## Consequences
-- `DeckSurface` gets a way to write an action's settings; the SDK adapter passes rotation and the saved settings on.
+- `DialSurface` gets a way to write an action's settings; the SDK adapter passes rotation and the saved settings on.
 - The bundled profile is unchanged: its limits dial starts on the limits view.
 - Other dials can page the same way later.

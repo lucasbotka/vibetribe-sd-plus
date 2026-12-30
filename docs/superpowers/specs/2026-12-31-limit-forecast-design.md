@@ -89,7 +89,7 @@ A forecast image depends only on readings and notes, never on the current time a
 ## 7. Errors
 
 - Settings without a valid view (missing, not 0 to 2, not an integer) mean view 1.
-- A failed write of the settings is logged; the dial still shows the new view until the plugin restarts.
+- A failed write of the settings is logged; the dial shows the new view until it next appears (a page switch or a restart), then the saved one.
 - An unreadable trail file is ignored and logged once, as with the other kept files.
 
 ## 8. Tests

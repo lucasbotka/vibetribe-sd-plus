@@ -32,7 +32,7 @@ paths:
 ## Background jobs
 
 - They live in `%APPDATA%\vibetribe\background.json` (ids and kinds only; entries not yet restored keep their original `savedAt` and expire after 6 h). Tests and headless mode never write the file; only `sharedHubConfig` wires it, so the Windows and the Mac hub config both keep it in their data folder (`%APPDATA%\vibetribe` or `~/Library/Application Support/vibetribe`).
-- `keepFile` (`keep-file.ts`; `background.json` and `remote-seen.json`): after a failure at most one new attempt per `KEEP_RETRY_MS` (30 s); `canSave` blocks writing. `startHub` allows it only while the listener runs and isn't stopped.
+- `keepFile` (`keep-file.ts`; `background.json`, `remote-seen.json` and `usage-trail.json`, the trail behind the limit forecast: times and percentages only, ADR 0028): after a failure at most one new attempt per `KEEP_RETRY_MS` (30 s); `canSave` blocks writing. `startHub` allows it only while the listener runs and isn't stopped.
 
 ## Claude Desktop state
 
