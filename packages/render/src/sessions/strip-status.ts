@@ -29,12 +29,11 @@ function row(r: StatusRow, y: number): string {
   );
 }
 
-/** Up to five rows, centred; five rows take a 16 px pitch, fewer 20 px. */
+/** Up to four rows, centred. */
 function list(rows: StatusRow[]): string {
-  const shown = rows.slice(0, 5);
-  const pitch = shown.length >= 5 ? 16 : 20;
-  const first = 55 - ((shown.length - 1) * pitch) / 2;
-  return shown.map((r, i) => row(r, first + i * pitch)).join("");
+  const shown = rows.slice(0, 4);
+  const first = 55 - (shown.length - 1) * 10;
+  return shown.map((r, i) => row(r, first + i * 20)).join("");
 }
 
 function alertBlock(alert: string): string {

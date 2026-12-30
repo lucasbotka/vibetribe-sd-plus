@@ -39,6 +39,20 @@ describe("running time on a working key", () => {
     expect(clock(svg(65 * 60_000, {}, variant))).toBe("1:05");
   });
 
+  it("gives its place to the number of background jobs", () => {
+    const jobs = (stale: boolean) => ({
+      background: { count: 2, kinds: { shell: 2, agent: 0, monitor: 0, other: 0 }, stale },
+    });
+    for (const [stale, shown] of [
+      [false, "2"],
+      [true, "?"],
+    ] as const) {
+      const s = svg(12 * 60_000, jobs(stale));
+      expect(/id="vt-bg-count"[^>]*>([^<]*)</.exec(s)?.[1]).toBe(shown);
+      expect(clock(s)).toBeUndefined();
+    }
+  });
+
   it("an unknown start or another state shows no clock", () => {
     expect(clock(svg(undefined))).toBeUndefined();
     expect(clock(svg(60_000, { state: "idle" }))).toBeUndefined();

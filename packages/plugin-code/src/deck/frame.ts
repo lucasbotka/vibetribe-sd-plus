@@ -24,8 +24,9 @@ export function contentSignature(tile: SessionTile | StripTile): string {
     delete copy.resetIn;
     delete copy.note;
   } else if (tile.kind === "limits") {
-    copy.fiveHour = clockless(tile.fiveHour);
-    copy.week = clockless(tile.week);
+    // the pace marker moves with the time, like a clock
+    copy.fiveHour = { ...clockless(tile.fiveHour), pacePct: null };
+    copy.week = { ...clockless(tile.week), pacePct: null };
   } else if (tile.kind === "extra") {
     delete copy.note;
   } else if (tile.kind === "home") {
@@ -45,7 +46,8 @@ export function framePriority(
 ): FramePriority {
   if (changed) return FRAME_PRIORITY.state;
   if (breathes) return FRAME_PRIORITY.breathe;
-  return tile.kind === "slot" && tile.state === "working"
+  // dots over budget already stand still (`planFrames`), so what is left of a working key is its clock
+  return tile.kind === "slot" && tile.state === "working" && tile.run == null
     ? FRAME_PRIORITY.working
     : FRAME_PRIORITY.clock;
 }

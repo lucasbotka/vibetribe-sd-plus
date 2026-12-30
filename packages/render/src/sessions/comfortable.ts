@@ -79,9 +79,10 @@ export function slot(m: SlotTile): string {
      footer holds a clock) */
   out += glyph(st.glyph, col, { x: CALM.m, y: 16, size: 22, filled, tick: m.tick ?? 0 });
   const word = m.state === "background" ? jobsWord(m) : stateWord(m, st.word);
-  const clock = m.flash ? null : clockOf(m);
   const bgCount = m.bgCount ?? 0;
   let bgOn = m.state !== "background" && (bgCount > 0 || m.bgStale === true);
+  // "Working", a clock and the job count never fit together: the count wins (spec §12)
+  const clock = m.flash || (bgOn && m.state === "working") ? null : clockOf(m);
   const bt = bgOn ? (m.bgStale ? "?" : clampNum(bgCount)) : "";
   const bgW = bgOn ? 15 + 2 + textWidth(bt, S.meta, 700) : 0;
   const bgBadge = (x: number, base: number): string =>
@@ -90,7 +91,7 @@ export function slot(m: SlotTile): string {
   const wordRoom = CALM.max - 42 + 2;
   let headerBg = false;
   if (bgOn && clock !== null) {
-    // in the header, or omitted when the word needs the room (Approve, Working)
+    // in the header, or omitted when the word needs the room (Approve)
     if (textWidth(word, S.wordMin, 700) <= wordRoom - bgW - 6) {
       headerBg = true;
       out += bgBadge(CALM.max - bgW, 34);

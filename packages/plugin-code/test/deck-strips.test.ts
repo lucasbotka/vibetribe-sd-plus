@@ -146,7 +146,37 @@ describe("Deck touch strips", () => {
     const sig = contentSignature(strip);
     expect(contentSignature({ ...strip, week: { ...strip.week, resetIn: "2h 14m" } })).toBe(sig);
     expect(contentSignature({ ...strip, fiveHour: { ...row, note: "As of 14:32" } })).toBe(sig);
+    expect(contentSignature({ ...strip, fiveHour: { ...row, pacePct: 31.02 } })).toBe(sig);
     expect(contentSignature({ ...strip, fiveHour: { ...row, usedPct: 43 } })).not.toBe(sig);
+  });
+
+  it("the limits strip is not sent again while only the pace creeps on", () => {
+    const { d, sends } = deckHarness({ keys: DIALS });
+    const at = (s: number) => {
+      const paced = (id: WindowView["id"], pacePct: number) => ({ ...window(id, 42), pacePct });
+      return limits({
+        fiveHour: paced("five_hour", 30 + s / 180),
+        sevenDay: paced("seven_day", 30 + s / 6_048),
+      });
+    };
+    for (let s = 0; s <= 60; s += 2) {
+      d.update(at(s), [], T0 + s * 1_000);
+      d.tick(T0 + s * 1_000);
+    }
+    expect(sends.filter((x) => x.id === "plus:dial:1").length).toBeLessThanOrEqual(3);
+  });
+
+  it("the debug page gets the dials below the keys of their device", () => {
+    const key = (row: number) =>
+      ({ id: `plus:${row}:1`, role: "inbox", device: "plus", row, column: 1 }) as const;
+    const { d } = deckHarness({ keys: [...DIALS, key(0), key(1)] });
+    const rows = Object.fromEntries(d.mirror(T0).keys.map((k) => [k.id, k.row]));
+    expect(rows).toMatchObject({
+      "plus:0:1": 0,
+      "plus:1:1": 1,
+      "plus:dial:1": 2,
+      "plus:dial:3": 2,
+    });
   });
 
   it("a new running time on a working key is no state change", () => {

@@ -76,7 +76,8 @@ function limitRow(m: LimitTile, top: number, tag: string): string {
   const barY = top + 26;
   out += bar(`vt-bar-${tag}`, barY, has ? used / 100 : null, lc);
   if (m.pacePct != null && has && !dim) {
-    const x = n(BAR.x + (BAR.w * Math.min(100, Math.max(0, m.pacePct))) / 100);
+    // whole pixels: the marker moves all the time, and every new image costs budget
+    const x = Math.round(BAR.x + (BAR.w * Math.min(100, Math.max(0, m.pacePct))) / 100);
     const xy = `x1="${x}" y1="${barY - 3}" x2="${x}" y2="${barY + BAR.h + 3}"`;
     out +=
       `<g id="vt-pace-${tag}">` +

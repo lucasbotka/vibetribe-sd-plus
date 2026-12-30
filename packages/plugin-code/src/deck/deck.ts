@@ -22,6 +22,7 @@ import { isWebJump } from "../opencode-web";
 import { FLASH_MS, PressFeedback, STATUS_EXPANDED_MS } from "./feedback";
 import { contentSignature, framePriority } from "./frame";
 import type { KeyPlacement } from "./keys";
+import { deckMirror } from "./mirror";
 import { Motion } from "./motion";
 import type { DeckCommand } from "./press";
 import { type Face, faceOf, renderFace } from "./strips";
@@ -212,23 +213,8 @@ export class Deck {
     return view && link !== null && !isWebJump(link) ? [{ type: "landed", session: view }] : [];
   }
 
-  /** Spec §11.1: exactly the images the surface accepted per key, plus the budget figures. */
   mirror(now: number): DeckMirror {
-    return {
-      at: now,
-      sentLastSecond: this.#frames.acceptedLastSecond(now),
-      pending: this.#frames.pendingCount,
-      keys: this.#keys.all().map((k) => ({
-        id: k.id,
-        role: k.role,
-        slot: k.role === "slot" ? this.#keys.indexOf(k.id) : null,
-        device: k.device,
-        row: k.row,
-        column: k.column,
-        image: this.#frames.imageOf(k.id),
-        sentAt: this.#frames.atOf(k.id),
-      })),
-    };
+    return deckMirror(this.#keys, this.#frames, now);
   }
 
   #view(id: string | null): SessionView | undefined {

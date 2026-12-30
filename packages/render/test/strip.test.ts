@@ -108,7 +108,7 @@ describe("touch strip images", () => {
 
   it("status: expanded lists every source; an alert adds a thick error frame 2 px inside", () => {
     const svg = renderStrip(sample("status-expanded-alert"));
-    for (const src of ["WIN", "WSL", "REM", "LIM", "CI"])
+    for (const src of ["WIN", "WSL", "REM", "LIM"])
       expect(textOf(svg, `vt-status-label-${src}`)).toBe(src);
     expect(textOf(svg, "vt-status-word-REM")).toBe("off");
     expect(textOf(svg, "vt-alert")).toBe("Port in use");

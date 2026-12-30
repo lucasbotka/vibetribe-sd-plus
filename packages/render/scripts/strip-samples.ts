@@ -67,12 +67,11 @@ const WINDOWS_OK: StatusRow[] = [
   { source: "LIM", health: "ok" },
 ];
 
-const FIVE_MIXED: StatusRow[] = [
+const MIXED: StatusRow[] = [
   { source: "WIN", health: "ok" },
   { source: "WSL", health: "missing" },
   { source: "REM", health: "off" },
   { source: "LIM", health: "stale" },
-  { source: "CI", health: "ok" },
 ];
 
 const MAC_ROWS: StatusRow[] = [
@@ -146,30 +145,23 @@ export const STRIP_SAMPLES: [string, StripTile][] = [
   ["extra-sign-in-no-data", extraTile(null, "expired", TZ)],
   ["extra-no-data", extraTile(null, "ok", TZ)],
   ["status-ok", { kind: "status", rows: WINDOWS_OK, alert: null }],
-  [
-    "status-ok-ci",
-    { kind: "status", rows: [...WINDOWS_OK, { source: "CI", health: "ok" }], alert: null },
-  ],
-  ["status-bad", { kind: "status", rows: FIVE_MIXED, alert: null }],
+  ["status-bad", { kind: "status", rows: MIXED, alert: null }],
   // the widest rows: every source down
   [
     "status-all-down",
     {
       kind: "status",
-      rows: FIVE_MIXED.map((r) => ({ ...r, health: "missing" as const })),
+      rows: MIXED.map((r) => ({ ...r, health: "missing" as const })),
       alert: null,
     },
   ],
   ["status-port-in-use", { kind: "status", rows: WINDOWS_OK, alert: "Port in use" }],
   ["status-setup", { kind: "status", rows: WINDOWS_OK, alert: "Setup" }],
-  ["status-bad-alert", { kind: "status", rows: FIVE_MIXED, alert: "Port in use" }],
-  ["status-no-token-bad", { kind: "status", rows: FIVE_MIXED, alert: "No token" }],
-  ["status-expanded", { kind: "status", rows: FIVE_MIXED, alert: null, expanded: true }],
+  ["status-bad-alert", { kind: "status", rows: MIXED, alert: "Port in use" }],
+  ["status-no-token-bad", { kind: "status", rows: MIXED, alert: "No token" }],
+  ["status-expanded", { kind: "status", rows: MIXED, alert: null, expanded: true }],
   ["status-expanded-ok", { kind: "status", rows: WINDOWS_OK, alert: null, expanded: true }],
-  [
-    "status-expanded-alert",
-    { kind: "status", rows: FIVE_MIXED, alert: "Port in use", expanded: true },
-  ],
+  ["status-expanded-alert", { kind: "status", rows: MIXED, alert: "Port in use", expanded: true }],
   ["status-mac", { kind: "status", rows: MAC_ROWS, alert: null }],
   ["status-mac-expanded", { kind: "status", rows: MAC_ROWS, alert: null, expanded: true }],
   [

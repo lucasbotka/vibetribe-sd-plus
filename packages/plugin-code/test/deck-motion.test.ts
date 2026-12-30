@@ -60,6 +60,25 @@ describe("Deck working dots", () => {
   });
 });
 
+describe("Deck running time", () => {
+  it("keeps moving while two other keys breathe", () => {
+    const { d, svgOf } = deck({ max: 10 });
+    const working = ["w1", "w2", "w3", "w4"];
+    const sessions = [
+      waiting("a", T0),
+      waiting("b", T0),
+      ...working.map((id) => session(id, { state: "working", workingSince: T0 })),
+    ];
+    d.update(hubState({ sessions }), [], T0);
+    for (let t = T0; t <= T0 + 29_000; t += 250) d.tick(t);
+    const clocks = [1, 2, 3, 4, 5, 6]
+      .map((i) => svgOf(slot(i)))
+      .filter((svg) => svg.includes("vt-work-tick"))
+      .map((svg) => /id="vt-clock"[^>]*>(\d+)</.exec(svg)?.[1]);
+    expect(clocks).toEqual(["20", "20", "20", "20"]);
+  });
+});
+
 describe("Deck status key", () => {
   it("a tap shows all four sources for 5 s, a hold opens the diagnostics", () => {
     const { d, svgOf } = deck();
