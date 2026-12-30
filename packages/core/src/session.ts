@@ -50,16 +50,26 @@ function updateEpisode(rec: SessionRecord, before: SessionState, at: number): vo
  * gone with its end.
  */
 function trackTurn(rec: SessionRecord, at: number): void {
+  // answered between two scans, but the turn's own event has not come: the next scan decides
+  const answered = rec.phase === "idle" && rec.file?.status === "waiting";
   if (rec.phase === "working") rec.workingSince ??= at;
-  else if (rec.waits.size === 0) rec.workingSince = null;
+  else if (rec.waits.size === 0 && !answered) {
+    rec.workingSince = null;
+    rec.promptSeen = false;
+  }
 }
 
 /**
- * A session first seen in the middle of a turn (the hub just started) began with its last prompt.
- * Only on this computer: the file's time comes from the host's clock (ADR 0023).
+ * Without the turn's own prompt event (no hooks, or the hub just started) the session file tells
+ * its start: at the first sighting, and whenever it names a newer prompt. Only on this computer:
+ * the time comes from the host's clock (ADR 0023).
  */
-function turnStart(rec: SessionRecord, info: SessionFileInfo, at: number): number {
-  return rec.hostKind === "remote" ? at : Math.min(at, info.promptedAt ?? at);
+function startFromFile(rec: SessionRecord, prev: SessionFileInfo | null, at: number): void {
+  const prompted = rec.file?.promptedAt;
+  if (rec.workingSince === null || rec.promptSeen || rec.hostKind === "remote") return;
+  if (prompted === undefined || prompted > at) return;
+  if (prev === null) rec.workingSince = Math.min(rec.workingSince, prompted);
+  else if (prompted > (prev.promptedAt ?? 0)) rec.workingSince = prompted;
 }
 
 /** Key for waits without tool_use_id: scoped per agent ("main" = top level) and tool ("?" = unknown). */
@@ -107,6 +117,7 @@ export function applyEvent(rec: SessionRecord, ev: CoreEvent): void {
     case "prompt_submit":
       rec.phase = "working";
       rec.workingSince = ev.at;
+      rec.promptSeen = true;
       rec.waits.clear();
       rec.errorType = null;
       rec.detail = null;
@@ -222,7 +233,8 @@ export function applyEvent(rec: SessionRecord, ev: CoreEvent): void {
 /** `info` is stored by reference: callers pass a fresh object per read and must not mutate it. */
 export function applyFile(rec: SessionRecord, info: SessionFileInfo, at: number): void {
   const before = deriveState(rec);
-  const firstSighting = rec.file === null;
+  const last = rec.file;
+  const firstSighting = last === null;
   const prev = rec.file?.status ?? null;
   const prevAt = rec.file?.statusAt ?? Number.POSITIVE_INFINITY;
   const ended = rec.phase !== "idle" && rec.phase !== "working";
@@ -237,7 +249,7 @@ export function applyFile(rec: SessionRecord, info: SessionFileInfo, at: number)
   if (firstSighting) {
     if (now === "waiting") rec.waits.set(FILE_WAIT_ID, waitReasonFor(info.waitingFor));
     else if (now === "busy" && rec.phase === "idle") rec.phase = "working";
-    if (now === "waiting" || now === "busy") rec.workingSince ??= turnStart(rec, info, at);
+    if (now === "waiting" || now === "busy") rec.workingSince ??= at;
   } else if (prev === "waiting" && now !== "waiting") {
     rec.waits.clear();
     if (now === "idle" && rec.phase === "working") rec.phase = "idle";
@@ -257,5 +269,6 @@ export function applyFile(rec: SessionRecord, info: SessionFileInfo, at: number)
   }
   if (rec.phase === "working") rec.compactedAt = null;
   trackTurn(rec, at);
+  startFromFile(rec, last, at);
   updateEpisode(rec, before, at);
 }

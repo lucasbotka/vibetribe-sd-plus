@@ -45,6 +45,8 @@ export interface SessionRecord {
   lastRealPromptAt: number | null;
   /** when the running turn started; open requests do not interrupt it; null = no turn runs */
   workingSince: number | null;
+  /** the running turn's own prompt event arrived: its time beats the session file's */
+  promptSeen: boolean;
   createdAt: number;
   lastEventAt: number;
   /** when the user last saw it; null = never */
@@ -84,6 +86,7 @@ export function newSession(
     turnEndedAt: null,
     lastRealPromptAt: null,
     workingSince: null,
+    promptSeen: false,
     createdAt: at,
     lastEventAt: at,
     seenAt: null,

@@ -57,7 +57,9 @@ export function parseSessionFile(text: string): SessionFile | null {
       status,
       waitingFor: str(raw.waitingFor),
       ...(isFiniteNumber(raw.statusUpdatedAt) ? { statusAt: raw.statusUpdatedAt } : {}),
-      ...(isFiniteNumber(raw.promptedAt) ? { promptedAt: raw.promptedAt } : {}),
+      ...(isFiniteNumber(raw.promptedAt) && raw.promptedAt > 0
+        ? { promptedAt: raw.promptedAt }
+        : {}),
     },
     procStart: procStartOf(raw.procStart),
   };
