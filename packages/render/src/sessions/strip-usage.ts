@@ -16,14 +16,14 @@ const BAR = { x: STRIP.m, w: 88, h: 8 } as const;
 /** Texts right of the bar start here and end at `STRIP.max`. */
 const RIGHT_ROOM = STRIP.max - 108;
 
-interface Foot {
+export interface Foot {
   sizes: readonly number[];
   weight: Weight;
   fill: string;
 }
 
 /** How a note or reset time reads: state words 16 px bold, "As of" a 12 px side text. */
-function footStyle(note: string): Foot {
+export function footStyle(note: string): Foot {
   if (isLoginNote(note))
     return { sizes: [SS.word, SS.detail, SS.side], weight: 700, fill: C.permission };
   if (note === "Sign in") return { sizes: [SS.word, SS.detail, SS.side], weight: 700, fill: C.ink };

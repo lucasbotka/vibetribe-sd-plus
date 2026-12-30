@@ -1,4 +1,5 @@
 import type { StripTile } from "./model";
+import { stripForecast } from "./strip-forecast";
 import { stripStatus } from "./strip-status";
 import { stripExtra, stripLimits } from "./strip-usage";
 
@@ -12,6 +13,8 @@ export function renderStrip(strip: StripTile): string {
   switch (strip.kind) {
     case "limits":
       return stripLimits(strip);
+    case "forecast":
+      return stripForecast(strip);
     case "extra":
       return stripExtra(strip);
     case "status":

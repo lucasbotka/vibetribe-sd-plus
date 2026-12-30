@@ -157,8 +157,40 @@ export interface LimitsStrip {
   week: LimitTile;
 }
 
+/** A place in the forecast graph. */
+export interface GraphPoint {
+  /** fraction of the window: 0 = its start, 1 = its reset */
+  t: number;
+  /** used percent, 0 to 100 */
+  pct: number;
+}
+
 /**
- * What one 200 x 100 touch strip segment above a dial shows: the limits pair, or the model of the
- * extra or status key.
+ * One window's forecast: where the speed at the last reading leads, over a graph of the window.
+ * Nothing in it counts with the clock: between readings it changes only when the limit tile's
+ * note or dimming does, or the window ends.
  */
-export type StripTile = LimitsStrip | ExtraTile | StatusTile;
+export interface ForecastStrip {
+  kind: "forecast";
+  label: "5h" | "Week";
+  /** The note of the limit tile for the same window; it takes the statement's place. */
+  note: string | null;
+  stale: boolean;
+  level: LimitLevel;
+  /** "Out 16:05", "Out Thu 14:00", "Lasts" or "Used up"; null with a note or without a speed yet. */
+  statement: string | null;
+  /** "24 %/h", "19 %/day", "<1 %/h"; null without a speed yet. */
+  speed: string | null;
+  /** The use so far, from the window's start to the last reading; empty without a reset time. */
+  curve: GraphPoint[];
+  /** Where the line ahead of the last reading ends; null with a note, without a speed or at 100 %. */
+  end: GraphPoint | null;
+  /** From this fraction of the window on the limit is used up; null while it lasts or with a note. */
+  outFrom: number | null;
+}
+
+/**
+ * What one 200 x 100 touch strip segment above a dial shows: the limits pair, one window's
+ * forecast, or the model of the extra or status key.
+ */
+export type StripTile = LimitsStrip | ForecastStrip | ExtraTile | StatusTile;
