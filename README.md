@@ -99,7 +99,7 @@ Every state is **triple-coded** – color, a distinct shape and a word – so it
 | **Idle** | waiting quietly; says **Compact** after Claude compacted the conversation in the background, until your next message | calm |
 | **Offline** | remote session without a signal (90 s) | dashed, removed after 210 s |
 
-The origin is always in the bottom right: `WIN`, `WSL`, `MAC` or `REM`; for an [opencode](#opencode) session it stands in a light box. Waiting time reads `42 s`, `3 min`, `1:05 h`, `12 h`. A working session shows how long it has been running, in steps of 10 s at first; while background jobs run, their number stands there instead.
+The origin is always in the bottom right: `WIN`, `WSL`, `MAC` or `REM`; for an [opencode](#opencode) session it stands in a light box. Waiting time reads `42 s`, `3 min`, `1:05 h`, `12 h`. A working session shows how long it has been running; while background jobs run, their number stands there instead.
 
 ## The keys
 
