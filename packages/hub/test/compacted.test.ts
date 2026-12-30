@@ -119,4 +119,11 @@ describe("the session file's status time", () => {
     expect(parseSessionFile(text(123))?.info.statusAt).toBe(123);
     expect(parseSessionFile(text("123"))?.info.statusAt).toBeUndefined();
   });
+
+  it("so is the time of the last prompt", () => {
+    const text = (promptedAt: unknown) =>
+      JSON.stringify({ sessionId: "s1", pid: 7, status: "busy", promptedAt });
+    expect(parseSessionFile(text(123))?.info.promptedAt).toBe(123);
+    expect(parseSessionFile(text("123"))?.info).not.toHaveProperty("promptedAt");
+  });
 });

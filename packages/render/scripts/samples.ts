@@ -179,6 +179,24 @@ export const CORE_SAMPLES: [string, AnyTile][] = [
       { ...still, flash: "no_target" },
     ),
   ],
+  ...(
+    [
+      ["start", 25_000, base.background],
+      ["minutes", 12 * 60_000, base.background],
+      ["jobs", 59 * 60_000, bg],
+      ["hours", 3_600_000 + 5 * 60_000, base.background],
+    ] as const
+  ).map(([name, ms, background]): [string, AnyTile] => [
+    `core-slot-working-${name}`,
+    slotTile({ ...base, state: "working", workingSince: NOW - ms, background }, still),
+  ]),
+  [
+    "core-opencode-working-hours",
+    slotTile(
+      { ...base, agent: "opencode", state: "working", workingSince: NOW - 3_600_000 - 5 * 60_000 },
+      still,
+    ),
+  ],
   [
     "core-slot-breath-low",
     slotTile(

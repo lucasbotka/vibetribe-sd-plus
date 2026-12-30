@@ -46,6 +46,8 @@ export interface SessionFileInfo {
   waitingFor: string | null;
   /** when the status last changed (the file's own clock); absent when the file does not say */
   statusAt?: number;
+  /** when the user last sent a prompt (the file's own clock); absent when the file does not say */
+  promptedAt?: number;
 }
 
 export interface BackgroundTask {
@@ -153,6 +155,8 @@ export interface SessionView {
   entrypoint: string | null;
   hostSessionId: string | null;
   bridgeSessionId: string | null;
+  /** when the running turn started; only while `state` is "working" and the start is known */
+  workingSince?: number;
   /** set only when Claude compacted it outside a turn; absent otherwise (also from remote hubs) */
   compacted?: true;
 }

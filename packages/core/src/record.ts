@@ -43,6 +43,8 @@ export interface SessionRecord {
   /** when the last turn stopped, failed or was throttled */
   turnEndedAt: number | null;
   lastRealPromptAt: number | null;
+  /** when the running turn started; open requests do not interrupt it; null = no turn runs */
+  workingSince: number | null;
   createdAt: number;
   lastEventAt: number;
   /** when the user last saw it; null = never */
@@ -81,6 +83,7 @@ export function newSession(
     lastStopAt: null,
     turnEndedAt: null,
     lastRealPromptAt: null,
+    workingSince: null,
     createdAt: at,
     lastEventAt: at,
     seenAt: null,

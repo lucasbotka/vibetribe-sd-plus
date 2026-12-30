@@ -45,6 +45,23 @@ function updateEpisode(rec: SessionRecord, before: SessionState, at: number): vo
   if (back && rec.seenAfterWait && rec.episode) rec.episode.seen = true;
 }
 
+/**
+ * The start of the running turn: set when the turn is first noticed, kept through its open requests,
+ * gone with its end.
+ */
+function trackTurn(rec: SessionRecord, at: number): void {
+  if (rec.phase === "working") rec.workingSince ??= at;
+  else if (rec.waits.size === 0) rec.workingSince = null;
+}
+
+/**
+ * A session first seen in the middle of a turn (the hub just started) began with its last prompt.
+ * Only on this computer: the file's time comes from the host's clock (ADR 0023).
+ */
+function turnStart(rec: SessionRecord, info: SessionFileInfo, at: number): number {
+  return rec.hostKind === "remote" ? at : Math.min(at, info.promptedAt ?? at);
+}
+
 /** Key for waits without tool_use_id: scoped per agent ("main" = top level) and tool ("?" = unknown). */
 const anonWaitKey = (
   agentId: string | null | undefined,
@@ -89,6 +106,7 @@ export function applyEvent(rec: SessionRecord, ev: CoreEvent): void {
       break;
     case "prompt_submit":
       rec.phase = "working";
+      rec.workingSince = ev.at;
       rec.waits.clear();
       rec.errorType = null;
       rec.detail = null;
@@ -141,6 +159,7 @@ export function applyEvent(rec: SessionRecord, ev: CoreEvent): void {
       if (!dedupe || !rec.episode) rec.episode = { since: ev.at, seen: false };
       rec.lastStopAt = ev.at;
       rec.turnEndedAt = ev.at;
+      trackTurn(rec, ev.at);
       return;
     }
     case "background_snapshot": {
@@ -196,6 +215,7 @@ export function applyEvent(rec: SessionRecord, ev: CoreEvent): void {
       return;
   }
   if (rec.phase === "working") rec.compactedAt = null;
+  trackTurn(rec, ev.at);
   updateEpisode(rec, before, ev.at);
 }
 
@@ -217,11 +237,13 @@ export function applyFile(rec: SessionRecord, info: SessionFileInfo, at: number)
   if (firstSighting) {
     if (now === "waiting") rec.waits.set(FILE_WAIT_ID, waitReasonFor(info.waitingFor));
     else if (now === "busy" && rec.phase === "idle") rec.phase = "working";
+    if (now === "waiting" || now === "busy") rec.workingSince ??= turnStart(rec, info, at);
   } else if (prev === "waiting" && now !== "waiting") {
     rec.waits.clear();
     if (now === "idle" && rec.phase === "working") rec.phase = "idle";
   } else if (prev !== "waiting" && now === "waiting") {
     rec.waits.set(FILE_WAIT_ID, waitReasonFor(info.waitingFor));
+    rec.workingSince ??= at;
   } else if (now === "idle" && rec.phase === "working") {
     // idle in both reads with a newer status time: a whole turn, ended by Esc, ran between them
     if (prev === "busy" || (prev === "idle" && (info.statusAt ?? 0) > prevAt)) {
@@ -234,5 +256,6 @@ export function applyFile(rec: SessionRecord, info: SessionFileInfo, at: number)
     rec.errorType = null;
   }
   if (rec.phase === "working") rec.compactedAt = null;
+  trackTurn(rec, at);
   updateEpisode(rec, before, at);
 }

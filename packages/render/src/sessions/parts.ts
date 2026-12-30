@@ -1,3 +1,4 @@
+import { isWaitingState } from "@vibetribe/core";
 import { clampNum } from "../clock";
 import { glyph } from "../glyphs";
 import { fit, textWidth } from "../metrics";
@@ -79,6 +80,10 @@ export function limit(m: LimitTile, strokeText = 0): string {
 /* ---------- origin badge ---------- */
 
 const CHIP_PAD = 3;
+
+/** Seconds on the slot's clock: how long it waits for the user, or how long the turn runs; null = none. */
+export const clockOf = (m: SlotTile): number | null =>
+  isWaitingState(m.state) ? (m.wait ?? null) : m.state === "working" ? (m.run ?? null) : null;
 
 /** Width of the origin badge, with the box of an opencode session. */
 export const originWidth = (m: SlotTile): number =>

@@ -1,4 +1,3 @@
-import { isWaitingState } from "@vibetribe/core";
 import { clampNum, clockParts } from "../clock";
 import { type FrameKind, frame as sharedFrame, tint as sharedTint } from "../frame";
 import { glyph } from "../glyphs";
@@ -11,6 +10,7 @@ import type { ExtraTile, InboxTile, LimitTile, SlotTile, StatusRow, StatusTile }
 import {
   amountOf,
   amountSize,
+  clockOf,
   defaultFrame,
   drawAmount,
   jobsWord,
@@ -79,7 +79,7 @@ export function slot(m: SlotTile): string {
      footer holds a clock) */
   out += glyph(st.glyph, col, { x: CALM.m, y: 16, size: 22, filled, tick: m.tick ?? 0 });
   const word = m.state === "background" ? jobsWord(m) : stateWord(m, st.word);
-  const hasClock = !m.flash && isWaitingState(m.state) && m.wait != null;
+  const clock = m.flash ? null : clockOf(m);
   const bgCount = m.bgCount ?? 0;
   let bgOn = m.state !== "background" && (bgCount > 0 || m.bgStale === true);
   const bt = bgOn ? (m.bgStale ? "?" : clampNum(bgCount)) : "";
@@ -89,8 +89,8 @@ export function slot(m: SlotTile): string {
     text("vt-bg-count", x + 17, base, bt, S.meta, 700, C.muted);
   const wordRoom = CALM.max - 42 + 2;
   let headerBg = false;
-  if (bgOn && hasClock) {
-    // in the header, or omitted when the word needs the room (Approve)
+  if (bgOn && clock !== null) {
+    // in the header, or omitted when the word needs the room (Approve, Working)
     if (textWidth(word, S.wordMin, 700) <= wordRoom - bgW - 6) {
       headerBg = true;
       out += bgBadge(CALM.max - bgW, 34);
@@ -117,11 +117,11 @@ export function slot(m: SlotTile): string {
   /* footer: origin always right; left: clock, press feedback, or the background badge */
   out += origin(m, CALM.max, 126);
   if (m.flash) out += text("vt-jump", CALM.m, 126, FLASH_TEXT[m.flash], S.meta, 400, C.ink);
-  else if (hasClock && m.wait != null) {
-    const [num, unit] = clockParts(m.wait);
+  else if (clock !== null) {
+    const [num, unit] = clockParts(clock);
     const room = CALM.w - originWidth(m) - 8;
     const size = textWidth(num, 22, 700) + 4 + textWidth(unit, S.meta, 400) <= room ? 22 : S.clock;
-    out += clockText("vt-clock", CALM.m, 126, m.wait, size);
+    out += clockText("vt-clock", CALM.m, 126, clock, size);
   } else if (bgOn) out += bgBadge(CALM.m, 126);
   return svgDoc(out);
 }

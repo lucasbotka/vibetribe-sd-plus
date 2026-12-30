@@ -12,7 +12,7 @@ import {
   type WindowView,
   waitingInOrder,
 } from "@vibetribe/core";
-import { waitSeconds } from "../clock";
+import { runSeconds, waitSeconds } from "../clock";
 import { formatClock } from "../format";
 import { formatDuration, formatLeft, formatMoney } from "./format";
 import type { ExtraTile, HomeTile, InboxTile, KeyFlash, LimitTile, SlotTile } from "./model";
@@ -100,6 +100,9 @@ export function slotTile(v: SessionView, ctx: SlotContext): SlotTile {
     frame: frameWeight(v),
     level: breath?.level ?? 1,
     tick: v.state === "working" ? (ctx.tick ?? 0) : 0,
+    ...(v.state === "working" && v.workingSince !== undefined
+      ? { run: runSeconds(v.workingSince, ctx.now) }
+      : {}),
     ...(ctx.flash ? { flash: ctx.flash } : {}),
     ...(v.compacted && v.state === "idle" ? { compacted: true } : {}),
   };

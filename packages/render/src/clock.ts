@@ -9,6 +9,15 @@ export function waitSeconds(since: number, at: number, clockStepS: 1 | 2 = 1): n
   return s < 60 ? s - (s % clockStepS) : s;
 }
 
+/** In its first minute the clock of a running turn moves every 10 s: it informs, it does not call. */
+const RUN_STEP_S = 10;
+
+/** Seconds a turn has run since `since`, as the clock shows them; never negative (clock jumps). */
+export function runSeconds(since: number, at: number): number {
+  const s = Math.max(0, Math.floor((at - since) / 1000));
+  return s < 60 ? s - (s % RUN_STEP_S) : s;
+}
+
 /**
  * Wait clock as [number, unit]: "42 s" for the first minute, then "3 min", from 60 min "1:05 h",
  * from 10 h "12 h".

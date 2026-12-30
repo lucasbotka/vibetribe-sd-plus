@@ -1,4 +1,3 @@
-import { isWaitingState } from "@vibetribe/core";
 import { clampNum, clockParts } from "../clock";
 import { type FrameKind, frame as sharedFrame, tint as sharedTint } from "../frame";
 import { glyph } from "../glyphs";
@@ -11,6 +10,7 @@ import type { ExtraTile, InboxTile, SlotTile, StatusTile } from "./model";
 import {
   amountOf,
   amountSize,
+  clockOf,
   defaultFrame,
   drawAmount,
   jobsWord,
@@ -81,9 +81,10 @@ export function slot(m: SlotTile): string {
   const footMax = 124 - originWidth(m) - 8;
   let detail = m.detail ? detailLabel(m.detail) : "";
   let footer = "";
+  const clock = clockOf(m);
   if (m.flash) footer = text("vt-jump", 10, 127, FLASH_TEXT[m.flash], S.meta, 400, C.ink);
-  else if (isWaitingState(m.state) && m.wait != null) {
-    const [num, unit] = clockParts(m.wait);
+  else if (clock !== null) {
+    const [num, unit] = clockParts(clock);
     footer =
       text("vt-clock", 10, 127, num, S.clock, 700, C.ink) +
       (unit

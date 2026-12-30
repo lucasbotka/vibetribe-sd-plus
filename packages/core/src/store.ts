@@ -262,6 +262,7 @@ export class SessionStore {
     const kinds: Record<BackgroundKind, number> = { shell: 0, agent: 0, monitor: 0, other: 0 };
     for (const kind of rec.background.values()) kinds[kind] += 1;
     const count = rec.background.size;
+    const state = noSignal ? "no_signal" : deriveState(rec);
     return {
       id: keyOf(rec.key),
       key: rec.key,
@@ -270,7 +271,7 @@ export class SessionStore {
       badge: badgeOf(rec.hostKind),
       title: titleOf(rec),
       cwd: rec.cwd,
-      state: noSignal ? "no_signal" : deriveState(rec),
+      state,
       detail: rec.detail,
       errorType: rec.errorType,
       episodeSince: rec.episode?.since ?? null,
@@ -284,6 +285,9 @@ export class SessionStore {
       entrypoint: rec.file?.entrypoint ?? null,
       hostSessionId: rec.file?.hostSessionId ?? null,
       bridgeSessionId: rec.file?.bridgeSessionId ?? null,
+      ...(state === "working" && rec.workingSince !== null
+        ? { workingSince: rec.workingSince }
+        : {}),
       ...(rec.compactedAt !== null ? { compacted: true as const } : {}),
     };
   }

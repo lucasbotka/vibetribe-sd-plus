@@ -148,4 +148,9 @@ describe("Deck touch strips", () => {
     expect(contentSignature({ ...strip, fiveHour: { ...row, note: "As of 14:32" } })).toBe(sig);
     expect(contentSignature({ ...strip, fiveHour: { ...row, usedPct: 43 } })).not.toBe(sig);
   });
+
+  it("a new running time on a working key is no state change", () => {
+    const slot = { kind: "slot", title: "a", state: "working", badge: "WSL" } as const;
+    expect(contentSignature({ ...slot, run: 60 })).toBe(contentSignature({ ...slot, run: 120 }));
+  });
 });

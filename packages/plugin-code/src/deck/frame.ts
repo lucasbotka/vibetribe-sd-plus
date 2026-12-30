@@ -2,7 +2,7 @@ import { FRAME_PRIORITY, type FramePriority } from "@vibetribe/deck";
 import type { SessionTile, StripTile } from "@vibetribe/render/sessions";
 
 /**
- * What a tile says apart from its clocks: wait times (slot and inbox top), breathing level, reset
+ * What a tile says apart from its clocks: wait and run times (slot and inbox top), breathing level, reset
  * countdown and the stale/reset notes change without any event. Only a change of this signature
  * is a state frame.
  */
@@ -15,6 +15,7 @@ export function contentSignature(tile: SessionTile | StripTile): string {
   });
   if (tile.kind === "slot") {
     delete copy.wait;
+    delete copy.run;
     delete copy.level;
     delete copy.tick;
   } else if (tile.kind === "inbox") {

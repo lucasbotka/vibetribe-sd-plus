@@ -27,6 +27,8 @@ export interface SlotTile {
   agent?: Agent;
   /** Seconds waited ("42 s", "3 min", "1:05 h", "12 h"); shown for the four waiting states. */
   wait?: number | null;
+  /** working only: seconds the turn has run, in the clock's place; null or absent = not known. */
+  run?: number | null;
   /** Tool, "Subagent", "Kompaktiert", error kind or job split; shown whole or not at all. */
   detail?: string | null;
   bgCount?: number | null;
