@@ -169,12 +169,13 @@
     {
       "UUID": "dev.h2k.vibetribe.limits-dial",
       "Name": "Limits",
-      "Tooltip": "5-hour and weekly limits with pace marker in the touch strip; press or tap reloads them.",
+      "Tooltip": "5-hour and weekly limits with pace marker in the touch strip; turning shows the forecast for each limit, press or tap reloads the limits.",
       "Icon": "imgs/actions/limit-5h",
       "Controllers": ["Encoder"],
       "Encoder": {
         "layout": "layouts/strip.json",
         "TriggerDescription": {
+          "Rotate": "Limits, 5h forecast, weekly forecast",
           "Push": "Reload limits",
           "Touch": "Reload limits"
         }

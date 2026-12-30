@@ -24,6 +24,8 @@ export interface DeckController {
   keyAppeared(p: KeyPlacement): void;
   keyDisappeared(id: string): void;
   press(id: string, kind: PressKind): void;
+  /** One rotation event of a dial; `ticks` is signed, its amount is ignored. */
+  turn(id: string, ticks: number): void;
 }
 
 export interface VibeTribeOptions {
@@ -187,6 +189,9 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
       case "switch_profile":
         o.surface.switchProfile(cmd.keyId, cmd.device, cmd.profile);
         break;
+      case "save_view":
+        o.surface.setSettings(cmd.keyId, { view: cmd.view });
+        break;
       case "no_profile":
         log(`key ${cmd.keyId}: no bundled profile for device ${cmd.device}`);
         o.surface.showAlert(cmd.keyId);
@@ -252,6 +257,10 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
     press: (id, kind) =>
       guarded(`press ${id}`, () => {
         if (!stopped) run(deck.press(id, kind, now()));
+      }),
+    turn: (id, ticks) =>
+      guarded(`turn ${id}`, () => {
+        if (!stopped) run(deck.turn(id, ticks, now()));
       }),
     setPreferPinned: (on) =>
       guarded("setPreferPinned", () => {

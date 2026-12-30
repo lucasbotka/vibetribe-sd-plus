@@ -30,6 +30,7 @@ paths:
 - Read the clock of a breathing key only through `breathStepStart`, or each new second costs an extra frame.
 - Status key: a tap expands it for 5 s, holding opens `/debug`. Holding the inbox acknowledges all `done_unseen`.
 - `FLASH_MS.jumping` (2.5 s) follows the time Claude Desktop takes to show a session. It costs no frames; the flash stays bound to the pressed session (`PressFeedback`).
+- The Limits dial keeps its view in its action settings (`view`, 0 to 2). `DialSurface.setSettings` replaces all settings of the action: a second setting on that dial has to be written together with `view`.
 - The action `dev.h2k.vibetribe.home` switches only through `DeckSurface.switchProfile`. `switchToProfile` needs exactly the `Name` from the manifest (`BUNDLED_PROFILE`, a path without extension); without a name it goes to the previous profile. Nobody reports a wrong name. The `.streamDeckProfile` format is undocumented and follows Stream Deck's own exports.
 
 ## Jumps and web pages

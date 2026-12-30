@@ -1,4 +1,5 @@
 import type { SessionView } from "@vibetribe/core";
+import type { DialView } from "./keys";
 
 /**
  * What a key press asks the adapter to do. `jump` carries the validated link; `markSeen` is true
@@ -9,6 +10,8 @@ import type { SessionView } from "@vibetribe/core";
  * platform dashboard with the API credit balance (API credits key), `open_sign_in` for the
  * sign-in instructions (a limit key that shows "Sign in"). `switch_profile` without a profile
  * returns to the previous one; `no_profile` is a home key on a device without a bundled profile.
+ * `save_view` follows a turn of the limits dial: the adapter writes `{ view }` as that dial's
+ * action settings, which `savedView` reads when the dial appears again.
  */
 export type DeckCommand =
   | { type: "jump"; session: SessionView; url: string; markSeen: boolean }
@@ -21,4 +24,5 @@ export type DeckCommand =
   | { type: "open_credits" }
   | { type: "open_sign_in" }
   | { type: "switch_profile"; keyId: string; device: string; profile?: string }
-  | { type: "no_profile"; keyId: string; device: string };
+  | { type: "no_profile"; keyId: string; device: string }
+  | { type: "save_view"; keyId: string; view: DialView };

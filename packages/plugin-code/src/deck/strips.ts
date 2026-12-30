@@ -2,6 +2,7 @@ import type { HubState } from "@vibetribe/hub";
 import type { Variant } from "@vibetribe/render";
 import {
   extraTile,
+  forecastStrip,
   renderSession,
   renderStrip,
   type SessionTile,
@@ -11,18 +12,41 @@ import type { KeyPlacement } from "./keys";
 import { statusTile } from "./status";
 import { limitTileOf, type TileContext, tileFor } from "./tiles";
 
-/**
- * What a dial's touch strip segment shows for the given hub state: both limits, extra usage or
- * source health, from the same models as the keys. Null for a role that has no strip. Pure.
- */
-export function stripFor(key: KeyPlacement, state: HubState, ctx: TileContext): StripTile | null {
-  switch (key.role) {
-    case "limitsDial":
+/** The limits dial on its current view: both windows, or the forecast of one of them. */
+function limitsStrip(key: KeyPlacement, state: HubState, ctx: TileContext): StripTile {
+  const { limits } = state;
+  switch (ctx.viewOf?.(key.id) ?? 0) {
+    case 0:
       return {
         kind: "limits",
         fiveHour: limitTileOf("5h", state, ctx),
         week: limitTileOf("Week", state, ctx),
       };
+    case 1:
+      return forecastStrip(
+        limitTileOf("5h", state, ctx),
+        limits.fiveHour,
+        limits.forecast.fiveHour,
+        ctx.timeZone,
+      );
+    case 2:
+      return forecastStrip(
+        limitTileOf("Week", state, ctx),
+        limits.sevenDay,
+        limits.forecast.sevenDay,
+        ctx.timeZone,
+      );
+  }
+}
+
+/**
+ * What a dial's touch strip segment shows for the given hub state: the limits dial's view, extra
+ * usage or source health, from the same models as the keys. Null for a role that has no strip. Pure.
+ */
+export function stripFor(key: KeyPlacement, state: HubState, ctx: TileContext): StripTile | null {
+  switch (key.role) {
+    case "limitsDial":
+      return limitsStrip(key, state, ctx);
     case "extra":
       return extraTile(state.limits.extra, state.limits.auth, ctx.timeZone);
     case "status":

@@ -33,6 +33,7 @@ const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as
     UUID: string;
     Icon: string;
     Controllers: string[];
+    Tooltip: string;
     Encoder?: { layout: string; TriggerDescription: Record<string, string> };
     SupportedInMultiActions: boolean;
     States: { Image: string }[];
@@ -97,10 +98,24 @@ describe("dials", () => {
       const encoder = byId(uuid)?.Encoder;
       expect(encoder?.layout, uuid).toBe("layouts/strip.json");
       expect(Object.keys(encoder?.TriggerDescription ?? {}).length, uuid).toBeGreaterThan(0);
-      expect(encoder?.TriggerDescription.Rotate, uuid).toBeUndefined();
     }
     expect(byId(ACTION_UUIDS.limitsDial)).toMatchObject({ Name: "Limits" });
     expect(byId(ACTION_UUIDS.status)?.Encoder?.TriggerDescription.LongTouch).toBeDefined();
+  });
+
+  it("only the limits dial turns: it names its three views, and its tooltip says so", () => {
+    const rotate = (uuid: string) => byId(uuid)?.Encoder?.TriggerDescription.Rotate;
+    expect(rotate(ACTION_UUIDS.limitsDial)).toBe("Limits, 5h forecast, weekly forecast");
+    expect(byId(ACTION_UUIDS.limitsDial)?.Encoder?.TriggerDescription).toEqual({
+      Rotate: "Limits, 5h forecast, weekly forecast",
+      Push: "Reload limits",
+      Touch: "Reload limits",
+    });
+    expect(byId(ACTION_UUIDS.limitsDial)?.Tooltip).toContain(
+      "turning shows the forecast for each limit",
+    );
+    expect(rotate(ACTION_UUIDS.extra)).toBeUndefined();
+    expect(rotate(ACTION_UUIDS.status)).toBeUndefined();
   });
 
   it("the strip layout is one pixmap over the whole 200 x 100 segment", () => {

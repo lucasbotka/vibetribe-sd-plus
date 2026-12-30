@@ -27,6 +27,7 @@ import type { DeckCommand } from "./press";
 import { DeckSlots } from "./slots";
 import { type Face, faceOf, renderFace } from "./strips";
 import { breathingHomes, homeKeyPress, inboxView, limitKeyPress } from "./tiles";
+import { DialViews } from "./views";
 
 /** Where an image goes: a key (`setImage`) or a dial's touch strip segment (`setStrip`). */
 export type ImageKind = "key" | "strip";
@@ -56,6 +57,7 @@ export class Deck {
   readonly #frames: KeyFrames<Face>;
   readonly #tileOptions: { timeZone?: string; platform?: Platform };
   readonly #feedback = new PressFeedback();
+  readonly #views = new DialViews();
   readonly #motion: Motion;
   readonly #variant: Variant;
   readonly #jumpUrl: (v: SessionView) => string | null;
@@ -86,6 +88,7 @@ export class Deck {
   /** A key that (re)appears is always redrawn: the app forgets images of hidden keys. */
   keyAppeared(p: KeyPlacement, now: number): void {
     if (!this.#keys.add(p, now)) return;
+    this.#views.appeared(p);
     this.#frames.forget(p.id);
     // keys of a page reappear one by one: no promotion before update or tick (the first would lose its session)
     this.#slots.sync(this.#state, now, false);
@@ -97,6 +100,7 @@ export class Deck {
     this.#keys.remove(id, now);
     this.#frames.remove(id);
     this.#feedback.forget(id);
+    this.#views.forget(id);
     // a waiting session on the hidden key counts as "+N" at once
     this.#render(now);
   }
@@ -177,6 +181,17 @@ export class Deck {
     return out;
   }
 
+  /**
+   * One rotation event of a dial. Only the limits dial turns: it steps to its next view, is redrawn
+   * as a state change, and asks the adapter to save the view; every other id returns nothing.
+   */
+  turn(id: string, ticks: number, now: number): DeckCommand[] {
+    const view = this.#views.turn(id, ticks);
+    if (view === null) return [];
+    this.#render(now);
+    return [{ type: "save_view", keyId: id, view }];
+  }
+
   /** Spec §9: a jump shows "Open…" on the pressed key; a session without a link shows "No link". */
   #jump(
     keyId: string,
@@ -253,6 +268,7 @@ export class Deck {
       inbox,
       ...this.#tileOptions,
       ...this.#feedback.active(now, sessionOn),
+      viewOf: (id: string) => this.#views.of(id),
       tick: motion.tick,
       clockStepS: motion.clockStepS,
     };

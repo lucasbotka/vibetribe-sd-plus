@@ -1,5 +1,6 @@
 import streamDeck, {
   type DialDownEvent,
+  type DialRotateEvent,
   type DialUpEvent,
   type KeyDownEvent,
   type KeyUpEvent,
@@ -11,13 +12,14 @@ import streamDeck, {
 import { PressTracker } from "@vibetribe/deck";
 import type { DeckController } from "./compose";
 import { KEY_ROLES, type KeyRole } from "./deck/keys";
+import { savedView } from "./deck/views";
 import { ACTION_UUIDS } from "./ids";
 
 /**
  * SDK adapter for one role, on keys and dials alike. `manifestId` is what `registerAction` routes
  * on; the `@action` decorator only sets this same field, so one class serves all roles without
  * subclasses. A dial press (push, or a touch on its strip) reaches the deck as a key press would;
- * turning a dial does nothing.
+ * every rotation event reaches it as a turn, and the deck decides which role turns.
  */
 export class VibeTribeAction extends SingletonAction {
   override readonly manifestId: string;
@@ -44,6 +46,7 @@ export class VibeTribeAction extends SingletonAction {
         row,
         column,
         controller: "Encoder",
+        ...(this.#role === "limitsDial" ? { view: savedView(ev.payload.settings) } : {}),
       });
       return;
     }
@@ -84,6 +87,10 @@ export class VibeTribeAction extends SingletonAction {
 
   override onDialUp(ev: DialUpEvent): void {
     this.#released(ev.action.id);
+  }
+
+  override onDialRotate(ev: DialRotateEvent): void {
+    this.#deck.turn(ev.action.id, ev.payload.ticks);
   }
 
   /** The app tells a held touch apart itself. */

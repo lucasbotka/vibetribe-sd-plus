@@ -25,6 +25,9 @@ export const KEY_ROLES: readonly KeyRole[] = [
   "limitsDial",
 ];
 
+/** What a limits dial shows: 0 both limits, 1 the 5-hour forecast, 2 the weekly forecast. */
+export type DialView = 0 | 1 | 2;
+
 /**
  * One visible key or dial: the action instance id plus where it sits. A dial sits in row 0, its
  * column is the dial's index.
@@ -41,6 +44,8 @@ export interface KeyPlacement {
   deviceType?: number;
   /** home keys: the instance setting of the key inside the bundled profile that leads back */
   back?: boolean;
+  /** limits dial: the view its settings held when it appeared (`savedView`); the deck keeps the current one */
+  view?: DialView;
 }
 
 /** Top row Inbox, 5h, week, Extra, Status; rows 2–3 are slots 1–10. */

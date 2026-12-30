@@ -4,7 +4,7 @@ import type { SessionTile, StripTile } from "@vibetribe/render/sessions";
 /**
  * What a tile says apart from its clocks: wait and run times (slot and inbox top), breathing level, reset
  * countdown and the stale/reset notes change without any event. Only a change of this signature
- * is a state frame.
+ * is a state frame. A forecast has no clock but its note.
  */
 export function contentSignature(tile: SessionTile | StripTile): string {
   const copy: Record<string, unknown> = { ...tile };
@@ -27,7 +27,7 @@ export function contentSignature(tile: SessionTile | StripTile): string {
     // the pace marker moves with the time, like a clock
     copy.fiveHour = { ...clockless(tile.fiveHour), pacePct: null };
     copy.week = { ...clockless(tile.week), pacePct: null };
-  } else if (tile.kind === "extra") {
+  } else if (tile.kind === "extra" || tile.kind === "forecast") {
     delete copy.note;
   } else if (tile.kind === "home") {
     if (tile.top) copy.top = { state: tile.top.state };

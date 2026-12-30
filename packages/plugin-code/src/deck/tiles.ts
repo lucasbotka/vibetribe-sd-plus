@@ -19,7 +19,7 @@ import {
   slotTile,
 } from "@vibetribe/render/sessions";
 import { profileOfDevice } from "../layouts";
-import type { KeyPlacement } from "./keys";
+import type { DialView, KeyPlacement } from "./keys";
 import type { DeckCommand } from "./press";
 import { homeHealth, statusTile } from "./status";
 
@@ -56,6 +56,8 @@ export interface TileContext {
   expanded?: ReadonlySet<string>;
   /** whose rows the status and home keys read (spec §6.10); default windows */
   platform?: Platform;
+  /** the view of a limits dial by its id (Deck `DialViews`); absent = the limits view */
+  viewOf?: (dialId: string) => DialView;
 }
 
 /**

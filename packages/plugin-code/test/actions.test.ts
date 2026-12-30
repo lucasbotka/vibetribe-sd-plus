@@ -1,5 +1,6 @@
 import type {
   DialDownEvent,
+  DialRotateEvent,
   DialUpEvent,
   KeyDownEvent,
   KeyUpEvent,
@@ -18,6 +19,7 @@ class FakeDeck implements DeckController {
   readonly appeared: KeyPlacement[] = [];
   readonly gone: string[] = [];
   readonly presses: [string, PressKind][] = [];
+  readonly turns: [string, number][] = [];
   keyAppeared(p: KeyPlacement): void {
     this.appeared.push(p);
   }
@@ -26,6 +28,9 @@ class FakeDeck implements DeckController {
   }
   press(id: string, kind: PressKind): void {
     this.presses.push([id, kind]);
+  }
+  turn(id: string, ticks: number): void {
+    this.turns.push([id, ticks]);
   }
 }
 
@@ -37,7 +42,8 @@ interface Opts {
   isDial?: boolean;
   deviceType?: number;
   hold?: boolean;
-  settings?: Record<string, unknown>;
+  ticks?: number;
+  settings?: Record<string, unknown> | null;
 }
 const ev = <T>(o: Opts = {}): T =>
   ({
@@ -49,7 +55,11 @@ const ev = <T>(o: Opts = {}): T =>
       isDial: () => o.isDial ?? false,
       isInMultiAction: () => o.multi ?? false,
     },
-    payload: { settings: o.settings ?? {}, hold: o.hold ?? false },
+    payload: {
+      settings: o.settings === undefined ? {} : o.settings,
+      hold: o.hold ?? false,
+      ticks: o.ticks,
+    },
   }) as unknown as T;
 
 function setup() {
@@ -212,8 +222,60 @@ describe("dials", () => {
     ]);
   });
 
-  it("turning a dial does nothing", () => {
-    expect(dialSetup().a.onDialRotate).toBeUndefined();
+  it("turning a dial reaches the deck with the dial's id and the ticks, and is no press", () => {
+    const { a, deck } = dialSetup("limitsDial");
+    a.onDialRotate(ev<DialRotateEvent>({ id: "d2", isDial: true, ticks: 3 }));
+    a.onDialRotate(ev<DialRotateEvent>({ id: "d2", isDial: true, ticks: -1 }));
+    expect(deck.turns).toEqual([
+      ["d2", 3],
+      ["d2", -1],
+    ]);
+    expect(deck.presses).toEqual([]);
+  });
+
+  it("a limits dial appears with the view saved in its settings", () => {
+    const { a, deck } = dialSetup("limitsDial");
+    const appear = (id: string, settings?: Record<string, unknown> | null) =>
+      a.onWillAppear(ev<WillAppearEvent>({ id, coordinates, isDial: true, settings }));
+    appear("saved", { view: 2 });
+    appear("fresh");
+    appear("none", null);
+    appear("text", { view: "1" });
+    appear("beyond", { view: 3 });
+    appear("fraction", { view: 1.5 });
+    expect(deck.appeared.map((p) => [p.id, p.view])).toEqual([
+      ["saved", 2],
+      ["fresh", 0],
+      ["none", 0],
+      ["text", 0],
+      ["beyond", 0],
+      ["fraction", 0],
+    ]);
+    expect(deck.appeared[0]).toEqual({
+      id: "saved",
+      role: "limitsDial",
+      device: "dev1",
+      row: 0,
+      column: 2,
+      controller: "Encoder",
+      view: 2,
+    });
+  });
+
+  it("only the limits dial reports a view: other dials and keys ignore the setting", () => {
+    const deck = new FakeDeck();
+    const settings = { view: 2 };
+    new VibeTribeAction("extra", deck).onWillAppear(
+      ev<WillAppearEvent>({ id: "extra", coordinates, isDial: true, settings }),
+    );
+    new VibeTribeAction("status", deck).onWillAppear(
+      ev<WillAppearEvent>({ id: "status", coordinates, isDial: true, settings }),
+    );
+    new VibeTribeAction("limit5h", deck).onWillAppear(
+      ev<WillAppearEvent>({ id: "key", coordinates, settings }),
+    );
+    expect(deck.appeared.map((p) => p.id)).toEqual(["extra", "status", "key"]);
+    for (const p of deck.appeared) expect("view" in p, p.id).toBe(false);
   });
 });
 
