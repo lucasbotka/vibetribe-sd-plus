@@ -1,11 +1,7 @@
 > [!NOTE]
-> **This is a fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe)** (version 2.0) with three additions:
+> **This is a fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe)** (version 2.0). It adds hooks that work from WSL behind NAT, the running time of working sessions, and Stream Deck + support (by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus)).
 >
-> - **WSL behind NAT works:** hooks in WSL reach the deck with any network mode, without a setting – sessions there show `Done`.
-> - **Running time:** a working session shows how long it has been running.
-> - **Stream Deck +:** its own profile with limits, extra usage and status on the touch strip and dials (by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus), carried over to 2.0).
->
-> Why, how, known gaps and how the fork follows the original: **[About this fork](docs/fork.md)**. The Marketplace version is the original and has none of this; the fork is [built from source](docs/development.md#install-from-source). Everything below is the original README, with small corrections where the fork differs.
+> Details and installation: **[About this fork](docs/fork.md)**. The Marketplace version is the original, without these additions.
 
 <p align="center">
   <img src="docs/readme/hero.png" alt="VibeTribe's ready-made profile on a Stream Deck MK.2: Back, inbox, limits, status and one session key in each of the nine states" width="100%">
