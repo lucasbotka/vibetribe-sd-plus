@@ -43,6 +43,7 @@ export function hubState(over: Partial<HubState> = {}): HubState {
       extra: null,
       auth: "ok",
       loginExpiresAt: null,
+      forecast: { fiveHour: null, sevenDay: null },
     },
     sources: {},
     recent: [],

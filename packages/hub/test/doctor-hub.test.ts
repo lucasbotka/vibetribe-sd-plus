@@ -57,6 +57,7 @@ const state = (o: Partial<HubState> = {}): HubState => ({
     extra: null,
     auth: "ok",
     loginExpiresAt: null,
+    forecast: { fiveHour: null, sevenDay: null },
   },
   sources: {
     ingress: { health: "ok", lastAt: 1, error: null },

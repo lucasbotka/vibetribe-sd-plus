@@ -66,7 +66,7 @@ export interface SharedHubParts {
   /** Read on every usage, remote and refresh request. */
   readCredentials: () => Promise<Credentials | null>;
   refresher: TokenRefresher;
-  /** The usage cache, background jobs and seen remote sessions live here. */
+  /** The usage cache, the usage trail, background jobs and seen remote sessions live here. */
   dataDir: string;
   portFile: string;
   /** Claude Desktop's possible folders, in order. */
@@ -113,6 +113,7 @@ export function sharedHubConfig(p: SharedHubParts): HubConfig {
     },
     background: textFilePorts(join(p.dataDir, "background.json")),
     remoteSeen: textFilePorts(join(p.dataDir, "remote-seen.json")),
+    usageTrail: textFilePorts(join(p.dataDir, "usage-trail.json")),
     // Claude Desktop's own state: only ever read
     pins: () => readDesktopPins(desktopConfigFiles(dirs), (path) => readFile(path, "utf8")),
     focus: (ids) => focus.focusedAt(ids),

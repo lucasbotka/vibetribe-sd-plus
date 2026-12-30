@@ -72,6 +72,8 @@ describe("macHubConfig", () => {
     expect(readFileSync(join(dir, "background.json"), "utf8")).toBe("x");
     await config.remoteSeen?.save("y");
     expect(readFileSync(join(dir, "remote-seen.json"), "utf8")).toBe("y");
+    await config.usageTrail?.save("z");
+    expect(readFileSync(join(dir, "usage-trail.json"), "utf8")).toBe("z");
   });
 
   it("reads the login from the keychain and the credentials file, the later one wins", async () => {

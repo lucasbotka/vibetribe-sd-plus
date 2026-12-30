@@ -1,4 +1,12 @@
-import type { AuthState, ExtraView, SessionView, WindowId, WindowView } from "@vibetribe/core";
+import type {
+  AuthState,
+  ExtraView,
+  ForecastView,
+  LimitsStore,
+  SessionView,
+  WindowId,
+  WindowView,
+} from "@vibetribe/core";
 
 export type Health = "ok" | "stale" | "missing";
 
@@ -29,8 +37,26 @@ export interface HubState {
     auth: AuthState;
     /** When the login itself runs out (ms epoch); null: unknown. */
     loginExpiresAt: number | null;
+    /** Where the current speed leads, per window; null where `LimitsStore.forecast` has none. */
+    forecast: { fiveHour: ForecastView | null; sevenDay: ForecastView | null };
   };
   sources: Record<string, SourceHealth>;
   recent: RecentEvent[];
   invalidEnvelopes: number;
+}
+
+/** The limits part of the state, as the store sees it at `now`. */
+export function limitsState(limits: LimitsStore, now: number): HubState["limits"] {
+  return {
+    fiveHour: limits.window("five_hour", now),
+    sevenDay: limits.window("seven_day", now),
+    noWindow: limits.noWindow(now),
+    extra: limits.extra(now),
+    auth: limits.auth,
+    loginExpiresAt: limits.loginExpiresAt,
+    forecast: {
+      fiveHour: limits.forecast("five_hour", now),
+      sevenDay: limits.forecast("seven_day", now),
+    },
+  };
 }

@@ -6,12 +6,14 @@ import {
   keyOf,
   LimitsStore,
   type Removal,
+  type SavedTrail,
   type SessionKey,
   SessionStore,
 } from "@vibetribe/core";
 import type { Envelope, OpencodeEnvelope } from "@vibetribe/protocol";
 import type { BackgroundFile, SavedRecord } from "./background/records";
 import { PendingRestore } from "./background/restore";
+import { ChangeListeners } from "./listeners";
 import { normalizeHook } from "./normalize";
 import { normalizeOpencode, opencodeKey } from "./opencode";
 import type { RemoteSession } from "./remote/api";
@@ -20,7 +22,7 @@ import { REMOTE_HOST, REMOTE_SOURCE } from "./remote/names";
 import type { SeenRemote } from "./remote/seen";
 import { RemoteTracker } from "./remote/tracker";
 import { SourceHealthBook } from "./source-health";
-import type { HubState, RecentEvent } from "./state";
+import { type HubState, limitsState, type RecentEvent } from "./state";
 
 export { SETUP_SOURCE } from "./source-health";
 
@@ -36,8 +38,7 @@ export class Hub {
   readonly #recentLimit: number;
   readonly #recent: RecentEvent[] = [];
   readonly #sources = new SourceHealthBook();
-  readonly #listeners = new Set<() => void>();
-  readonly #onListenerError: ((err: unknown) => void) | undefined;
+  readonly #listeners: ChangeListeners;
   readonly #log: ((line: string) => void) | undefined;
   #removals: Removal[] = [];
   #invalid = 0;
@@ -51,7 +52,7 @@ export class Hub {
     } = {},
   ) {
     this.#recentLimit = opts.recentLimit ?? 50;
-    this.#onListenerError = opts.onListenerError;
+    this.#listeners = new ChangeListeners(opts.onListenerError);
     this.#log = opts.log;
   }
 
@@ -119,6 +120,15 @@ export class Hub {
 
   restoreRemoteSeen(seen: SeenRemote[], now: number): void {
     this.#remote.restore(seen, now);
+  }
+
+  usageTrail(): SavedTrail {
+    return this.#limits.trail();
+  }
+
+  /** Takes the saved trail of the limit forecast; call it before the first usage or statusline reading. */
+  restoreUsageTrail(trail: SavedTrail, now: number): void {
+    this.#limits.restoreTrail(trail, now);
   }
 
   /** Each saved job goes back onto its session with the next scan of its host that lists it alive. */
@@ -261,10 +271,7 @@ export class Hub {
   }
 
   onChange(fn: () => void): () => void {
-    this.#listeners.add(fn);
-    return () => {
-      this.#listeners.delete(fn);
-    };
+    return this.#listeners.add(fn);
   }
 
   state(now: number): HubState {
@@ -272,28 +279,15 @@ export class Hub {
       now,
       sessions: this.#store.view(now),
       pins: [...this.#pins],
-      limits: {
-        fiveHour: this.#limits.window("five_hour", now),
-        sevenDay: this.#limits.window("seven_day", now),
-        noWindow: this.#limits.noWindow(now),
-        extra: this.#limits.extra(now),
-        auth: this.#limits.auth,
-        loginExpiresAt: this.#limits.loginExpiresAt,
-      },
+      limits: limitsState(this.#limits, now),
       sources: this.#sources.view(now),
       recent: [...this.#recent],
       invalidEnvelopes: this.#invalid,
     };
   }
 
-  /** A throwing listener must not stop the others or the caller (ingress, tick); the Hub itself does not log. */
+  /** The Hub itself does not log: a throwing listener goes to `onListenerError`. */
   #notify(): void {
-    for (const fn of this.#listeners) {
-      try {
-        fn();
-      } catch (err) {
-        this.#onListenerError?.(err);
-      }
-    }
+    this.#listeners.notify();
   }
 }

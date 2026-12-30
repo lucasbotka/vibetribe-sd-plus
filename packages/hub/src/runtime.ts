@@ -12,6 +12,7 @@ import { keepRemoteSeen } from "./remote/seen";
 import { isInactive, type SessionSource } from "./sessions/sources";
 import { POLL_MS, UsagePoller, type UsagePorts } from "./usage/poller";
 import type { TokenRefresher } from "./usage/refresh";
+import { keepUsageTrail } from "./usage/trail";
 
 export interface HubConfig {
   port: number;
@@ -30,6 +31,8 @@ export interface HubConfig {
   background?: BackgroundPorts | null;
   /** What was seen of remote sessions; absent or null = kept in memory only. */
   remoteSeen?: TextFilePorts | null;
+  /** The readings the limit forecast is computed from; absent or null = kept in memory only. */
+  usageTrail?: TextFilePorts | null;
   /** Claude Desktop's pins and the focus of its sessions; absent or null = not read. */
   pins?: DesktopPorts["pins"];
   focus?: DesktopPorts["focus"];
@@ -129,6 +132,7 @@ export async function startHub(c: HubConfig): Promise<RunningHub> {
   const keep = { hub, now, log, canSave: () => listener.port !== null && !stopped };
   if (c.background) await keepBackgrounds({ ...keep, ports: c.background });
   if (c.remoteSeen) await keepRemoteSeen({ ...keep, ports: c.remoteSeen });
+  if (c.usageTrail) await keepUsageTrail({ ...keep, ports: c.usageTrail });
   await listener.listen();
 
   const busy = (host: string): boolean =>

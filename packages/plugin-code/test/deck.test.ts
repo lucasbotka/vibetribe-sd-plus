@@ -568,6 +568,7 @@ describe("Deck clock and defaults", () => {
         extra: null,
         auth: "ok",
         loginExpiresAt: null,
+        forecast: { fiveHour: null, sevenDay: null },
       },
     });
     const text = (timeZone: string) => {
@@ -628,6 +629,7 @@ describe("Deck reservations and press edge cases", () => {
             extra: null,
             auth: "expired",
             loginExpiresAt: null,
+            forecast: { fiveHour: null, sevenDay: null },
             ...over,
           },
         }),

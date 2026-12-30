@@ -321,6 +321,7 @@ describe("tileFor", () => {
         },
         auth: "ok",
         loginExpiresAt: null,
+        forecast: { fiveHour: null, sevenDay: null },
       },
     });
     expect(tileFor(key("limit5h"), -1, limits, ctx())).toMatchObject({
@@ -372,6 +373,7 @@ describe("tileFor", () => {
         extra: null,
         auth: "ok",
         loginExpiresAt: null,
+        forecast: { fiveHour: null, sevenDay: null },
       },
     });
     expect(tileFor(key("limit5h"), -1, state, ctx())).toMatchObject({ note: "No window" });
@@ -384,6 +386,7 @@ describe("tileFor", () => {
         extra: null,
         auth: "ok",
         loginExpiresAt: null,
+        forecast: { fiveHour: null, sevenDay: null },
       },
     });
     expect(tileFor(key("limitWeek"), -1, week, ctx())).toMatchObject({ note: "No window" });
@@ -409,6 +412,7 @@ describe("tileFor", () => {
         extra: null,
         auth: "expired",
         loginExpiresAt: null,
+        forecast: { fiveHour: null, sevenDay: null },
       },
     });
     expect(tileFor(key("limit5h"), -1, expired, ctx())).toMatchObject({
@@ -442,6 +446,7 @@ describe("tileFor", () => {
         extra: null,
         auth: "ok",
         loginExpiresAt: null,
+        forecast: { fiveHour: null, sevenDay: null },
       },
     });
     expect(tileFor(key("limit5h"), -1, stale5h, ctx({ timeZone: "Asia/Tokyo" }))).toMatchObject({
