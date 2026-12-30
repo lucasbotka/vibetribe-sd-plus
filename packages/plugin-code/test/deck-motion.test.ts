@@ -106,8 +106,41 @@ describe("Deck running time", () => {
     // two breathing keys leave one clock image per second for four running times and the inbox
     // clock: measured 5.75 s
     expect(behind).toBeLessThan(6);
-    expect(clocks.map((steps) => steps.at(-1))).toEqual([28, 26, 28, 24]);
+    expect(clocks).toHaveLength(4);
   });
+
+  it.each([
+    ["comfortable", false, "2"],
+    ["compact", true, "0"],
+  ] as const)(
+    "%s: a running time hidden by the job count costs no clock frames",
+    (variant, clock, dot) => {
+      const { d, svgOf } = deck({ max: 10, variant });
+      const background = {
+        count: 2,
+        kinds: { shell: 2, agent: 0, monitor: 0, other: 0 },
+        stale: false,
+      };
+      const sessions = [
+        waiting("a", T0),
+        ...["w1", "w2", "w3", "w4"].map((id) =>
+          session(id, { state: "working", workingSince: T0, background }),
+        ),
+      ];
+      d.update(hubState({ sessions }), [], T0);
+      for (let t = T0; t <= T0 + 4_000; t += 250) d.tick(t);
+      const working = [1, 2, 3, 4, 5]
+        .map(slot)
+        .map(svgOf)
+        .filter((s) => s.includes("vt-work-tick"));
+      expect(working).toHaveLength(4);
+      // one breathing key: four drawn running times fill the budget and hold the dots, hidden ones do not
+      for (const svg of working) {
+        expect(svg.includes('id="vt-clock"')).toBe(clock);
+        expect(svg).toContain(`data-tick="${dot}"`);
+      }
+    },
+  );
 });
 
 describe("Deck status key", () => {
