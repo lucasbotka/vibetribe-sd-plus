@@ -13,11 +13,12 @@ describe("bundled profiles", () => {
       expect(device, p.entry).not.toBeNull();
       expect(p.layout).toHaveLength(device?.rows ?? -1);
       for (const row of p.layout) expect(row).toHaveLength(device?.columns ?? -1);
+      expect(p.dials ?? []).toHaveLength(device?.dials ?? 0);
     }
   });
 
   it("names the profiles explicitly", () => {
-    expect(PROFILES.map((p) => p.displayName)).toEqual(["VibeTribe"]);
+    expect(PROFILES.map((p) => p.displayName)).toEqual(["VibeTribe", "VibeTribe Plus"]);
   });
 
   it("manifest Profiles match the layouts", () => {

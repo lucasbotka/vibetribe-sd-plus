@@ -1,0 +1,55 @@
+import type { HubState } from "@vibetribe/hub";
+import type { Variant } from "@vibetribe/render";
+import {
+  extraTile,
+  renderSession,
+  renderStrip,
+  type SessionTile,
+  type StripTile,
+} from "@vibetribe/render/sessions";
+import type { KeyPlacement } from "./keys";
+import { statusTile } from "./status";
+import { limitTileOf, type TileContext, tileFor } from "./tiles";
+
+/**
+ * What a dial's touch strip segment shows for the given hub state: both limits, extra usage or
+ * source health, from the same models as the keys. Null for a role that has no strip. Pure.
+ */
+export function stripFor(key: KeyPlacement, state: HubState, ctx: TileContext): StripTile | null {
+  switch (key.role) {
+    case "limitsDial":
+      return {
+        kind: "limits",
+        fiveHour: limitTileOf("5h", state, ctx),
+        week: limitTileOf("Week", state, ctx),
+      };
+    case "extra":
+      return extraTile(state.limits.extra, state.limits.auth, ctx.timeZone);
+    case "status":
+      return statusTile(state, ctx.expanded?.has(key.id) ?? false, ctx.platform);
+    default:
+      return null;
+  }
+}
+
+/** What one key or dial shows; extra and status have the same model on both, so `on` tells them apart. */
+export type Face = { on: "key"; tile: SessionTile } | { on: "strip"; tile: StripTile };
+
+/**
+ * A dial (`controller` "Encoder") shows its touch strip segment, a key its tile. A dial whose role
+ * has no strip throws: the manifest offers none.
+ */
+export function faceOf(
+  key: KeyPlacement,
+  slotIndex: number,
+  state: HubState,
+  ctx: TileContext,
+): Face {
+  if (key.controller !== "Encoder") return { on: "key", tile: tileFor(key, slotIndex, state, ctx) };
+  const strip = stripFor(key, state, ctx);
+  if (!strip) throw new Error(`${key.role} has no touch strip`);
+  return { on: "strip", tile: strip };
+}
+
+export const renderFace = (face: Face, variant: Variant): string =>
+  face.on === "strip" ? renderStrip(face.tile) : renderSession(face.tile, { variant });

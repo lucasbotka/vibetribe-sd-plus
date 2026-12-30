@@ -8,8 +8,12 @@ describe("device table", () => {
     expect(deviceOfType(0)).toBe(DEVICES[0]);
   });
 
+  it("knows the Stream Deck + with its dials", () => {
+    expect(deviceOfType(7)).toMatchObject({ model: "20GBD9901", columns: 4, rows: 2, dials: 4 });
+  });
+
   it("returns null for an unknown or missing type", () => {
-    expect(deviceOfType(7)).toBeNull();
+    expect(deviceOfType(2)).toBeNull();
     expect(deviceOfType(undefined)).toBeNull();
   });
 

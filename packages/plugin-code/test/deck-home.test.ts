@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { KeyPlacement } from "../src/deck/keys";
 import { homeHealth } from "../src/deck/status";
 import { inboxView, type TileContext, tileFor } from "../src/deck/tiles";
-import { BUNDLED_PROFILE } from "../src/ids";
+import { BUNDLED_PROFILE, PLUS_PROFILE } from "../src/ids";
 import { deckHarness, hubState, session, T0, waiting } from "./helpers";
 
 const home = (over: Partial<KeyPlacement> = {}): KeyPlacement => ({
@@ -95,8 +95,16 @@ describe("home key", () => {
     }
   });
 
-  it("a device without a matching profile asks for the alert instead of switching", () => {
+  it("on a Stream Deck +: switches to the Stream Deck + profile", () => {
     const { d } = deckHarness({ keys: [home({ deviceType: 7 })] });
+    d.update(hubState(), [], T0);
+    expect(d.press("home", "short", T0)).toEqual([
+      { type: "switch_profile", keyId: "home", device: "dev1", profile: PLUS_PROFILE },
+    ]);
+  });
+
+  it("a device without a matching profile asks for the alert instead of switching", () => {
+    const { d } = deckHarness({ keys: [home({ deviceType: 1 })] });
     d.update(hubState(), [], T0);
     expect(d.press("home", "short", T0)).toEqual([
       { type: "no_profile", keyId: "home", device: "dev1" },

@@ -33,6 +33,7 @@ const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as
     UUID: string;
     Icon: string;
     Controllers: string[];
+    Encoder?: { layout: string; TriggerDescription: Record<string, string> };
     SupportedInMultiActions: boolean;
     States: { Image: string }[];
     UserTitleEnabled: boolean;
@@ -40,10 +41,20 @@ const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as
   }[];
 };
 
+/** Actions that are more than a key; every other action is `["Keypad"]`. */
+const CONTROLLERS: Record<string, string[]> = {
+  [ACTION_UUIDS.limitsDial]: ["Encoder"],
+  [ACTION_UUIDS.extra]: ["Keypad", "Encoder"],
+  [ACTION_UUIDS.status]: ["Keypad", "Encoder"],
+};
+
 describe("manifest", () => {
-  it("the manifest has no pipeline actions and one profile", () => {
+  it("the manifest has no pipeline actions and one profile per device", () => {
     expect(manifest.Actions.filter((a) => /pipeline/i.test(a.UUID))).toEqual([]);
-    expect(manifest.Profiles.map((p) => p.Name)).toEqual(["profiles/VibeTribe"]);
+    expect(manifest.Profiles.map((p) => p.Name)).toEqual([
+      "profiles/VibeTribe",
+      "profiles/VibeTribe Plus",
+    ]);
   });
 
   it("names the plugin and exactly the actions the code registers", () => {
@@ -57,7 +68,7 @@ describe("manifest", () => {
     expect(manifest.Actions).toHaveLength(Object.keys(ACTION_UUIDS).length);
     expect(new Set(manifest.Actions.map((a) => a.UUID)).size).toBe(manifest.Actions.length);
     expect(manifest.Name).toBe("VibeTribe Code");
-    expect(manifest.Version).toBe("2.0.0.0");
+    expect(manifest.Version).toBe("2.0.0.1");
     expect(manifest.Author).toBe("h2k.dev");
     expect(manifest.URL).toBe("https://github.com/h-mergel/vibetribe");
     expect(manifest.SupportURL).toBe("https://github.com/h-mergel/vibetribe/issues");
@@ -67,7 +78,7 @@ describe("manifest", () => {
       { Platform: "windows", MinimumVersion: "10" },
     ]);
     for (const a of manifest.Actions) {
-      expect(a.Controllers).toEqual(["Keypad"]);
+      expect(a.Controllers, a.UUID).toEqual(CONTROLLERS[a.UUID] ?? ["Keypad"]);
       expect(a.SupportedInMultiActions).toBe(false);
       expect(a.UserTitleEnabled).toBe(false);
       expect(existsSync(join(dir, `${a.Icon}.svg`))).toBe(true);
@@ -75,6 +86,32 @@ describe("manifest", () => {
     }
     expect(existsSync(join(dir, `${manifest.CategoryIcon}.svg`))).toBe(true);
     expect(existsSync(join(dir, `${manifest.Icon}.svg`))).toBe(true);
+  });
+});
+
+describe("dials", () => {
+  const byId = (uuid: string) => manifest.Actions.find((a) => a.UUID === uuid);
+
+  it("limits, extra and status draw their strip into the strip layout, with trigger descriptions", () => {
+    for (const uuid of Object.keys(CONTROLLERS)) {
+      const encoder = byId(uuid)?.Encoder;
+      expect(encoder?.layout, uuid).toBe("layouts/strip.json");
+      expect(Object.keys(encoder?.TriggerDescription ?? {}).length, uuid).toBeGreaterThan(0);
+      expect(encoder?.TriggerDescription.Rotate, uuid).toBeUndefined();
+    }
+    expect(byId(ACTION_UUIDS.limitsDial)).toMatchObject({ Name: "Limits" });
+    expect(byId(ACTION_UUIDS.status)?.Encoder?.TriggerDescription.LongTouch).toBeDefined();
+  });
+
+  it("the strip layout is one pixmap over the whole 200 x 100 segment", () => {
+    expect(JSON.parse(readFileSync(join(dir, "layouts", "strip.json"), "utf8"))).toEqual({
+      id: "strip",
+      items: [{ key: "canvas", type: "pixmap", rect: [0, 0, 200, 100] }],
+    });
+  });
+
+  it("keeps the category icon the app requires", () => {
+    expect(manifest.CategoryIcon).toBe("imgs/plugin/category");
   });
 });
 

@@ -42,39 +42,61 @@ function idOf(seed: string, prefix = ""): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-const page = (actions: Record<string, unknown> | null) => ({
-  Controllers: [{ Actions: actions, Type: "Keypad" }],
+type Actions = Record<string, unknown>;
+
+/** A page manifest: one controller for the keys and, on a device with dials, one for them; null on an empty page. */
+const page = (content: { keys: Actions; dials: Actions } | null, hasDials: boolean) => ({
+  Controllers: [
+    { Actions: content?.keys ?? null, Type: "Keypad" },
+    ...(hasDials ? [{ Actions: content?.dials ?? null, Type: "Encoder" }] : []),
+  ],
   Icon: "",
   Name: "",
 });
 
-function actions<Key extends string>(
+/** One action as Stream Deck exports it; `id` keeps it stable. */
+function action<Key extends string>(
   plugin: ProfilePlugin<Key>,
   manifest: PluginManifest,
-  layout: BundledProfile<Key>["layout"],
-  prefix: string,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [row, keys] of layout.entries())
-    for (const [column, key] of keys.entries()) {
+  key: Key | "back",
+  id: string,
+): unknown {
+  const back = key === "back";
+  const uuid = plugin.actionUuids[back ? plugin.backRole : key];
+  const name = manifest.Actions.find((a) => a.UUID === uuid)?.Name;
+  if (!name) throw new Error(`${uuid} is not in the manifest`);
+  return {
+    ActionID: id,
+    LinkedTitle: true,
+    Name: name,
+    Plugin: { Name: manifest.Name, UUID: plugin.pluginUuid, Version: manifest.Version },
+    Resources: null,
+    Settings: back ? { back: true } : {},
+    State: 0,
+    States: [{}],
+    UUID: uuid,
+  };
+}
+
+/** Keys by "column,row"; dials sit in row 0, a free one has no entry. */
+function contentOf<Key extends string>(
+  plugin: ProfilePlugin<Key>,
+  manifest: PluginManifest,
+  spec: BundledProfile<Key>,
+): { keys: Actions; dials: Actions } {
+  const keys: Actions = {};
+  for (const [row, line] of spec.layout.entries())
+    for (const [column, key] of line.entries()) {
       const place = `${column},${row}`;
-      const back = key === "back";
-      const uuid = plugin.actionUuids[back ? plugin.backRole : key];
-      const name = manifest.Actions.find((a) => a.UUID === uuid)?.Name;
-      if (!name) throw new Error(`${uuid} is not in the manifest`);
-      out[place] = {
-        ActionID: idOf(`key-${place}`, prefix),
-        LinkedTitle: true,
-        Name: name,
-        Plugin: { Name: manifest.Name, UUID: plugin.pluginUuid, Version: manifest.Version },
-        Resources: null,
-        Settings: back ? { back: true } : {},
-        State: 0,
-        States: [{}],
-        UUID: uuid,
-      };
+      keys[place] = action(plugin, manifest, key, idOf(`key-${place}`, spec.seed));
     }
-  return out;
+  const dials: Actions = {};
+  for (const [column, key] of (spec.dials ?? []).entries()) {
+    if (key === null) continue;
+    const place = `${column},0`;
+    dials[place] = action(plugin, manifest, key, idOf(`dial-${place}`, spec.seed));
+  }
+  return { keys, dials };
 }
 
 const json = (value: unknown): Buffer => Buffer.from(JSON.stringify(value), "utf8");
@@ -85,18 +107,19 @@ export function profileEntries<Key extends string>(
   manifest: PluginManifest,
   spec: BundledProfile<Key>,
 ): ZipEntry[] {
-  const { entry, seed, layout, displayName: name } = spec;
-  const model = deviceOfType(spec.deviceType)?.model;
-  if (!model) throw new Error(`${entry} has no device in the table`);
+  const { entry, seed, displayName: name } = spec;
+  const device = deviceOfType(spec.deviceType);
+  if (!device) throw new Error(`${entry} has no device in the table`);
+  const { model, dials = 0 } = device;
   const root = `Profiles/${idOf("profile", seed).toUpperCase()}.sdProfile`;
   const defaultPage = idOf("default-page", seed);
   const contentPage = idOf("content-page", seed);
-  const pageEntries = (id: string, actionsOfPage: Record<string, unknown> | null): ZipEntry[] => {
+  const pageEntries = (id: string, content: Parameters<typeof page>[0]): ZipEntry[] => {
     const dir = `${root}/Profiles/${id.toUpperCase()}`;
     return [
       { name: `${dir}/` },
       { name: `${dir}/Images/` },
-      { name: `${dir}/manifest.json`, data: json(page(actionsOfPage)) },
+      { name: `${dir}/manifest.json`, data: json(page(content, dials > 0)) },
     ];
   };
   return [
@@ -125,7 +148,7 @@ export function profileEntries<Key extends string>(
     },
     { name: `${root}/Profiles/` },
     ...pageEntries(defaultPage, null),
-    ...pageEntries(contentPage, actions(plugin, manifest, layout, seed)),
+    ...pageEntries(contentPage, contentOf(plugin, manifest, spec)),
   ];
 }
 

@@ -16,7 +16,7 @@ import {
 import type { DeckMirror, HubState } from "@vibetribe/hub";
 import type { Platform } from "@vibetribe/infra";
 import { DEFAULT_VARIANT, type Variant } from "@vibetribe/render";
-import { type KeyFlash, renderSession, type SessionTile } from "@vibetribe/render/sessions";
+import type { KeyFlash } from "@vibetribe/render/sessions";
 import { jumpUrlFor } from "../jump/target";
 import { isWebJump } from "../opencode-web";
 import { FLASH_MS, PressFeedback, STATUS_EXPANDED_MS } from "./feedback";
@@ -24,11 +24,15 @@ import { contentSignature, framePriority } from "./frame";
 import type { KeyPlacement } from "./keys";
 import { Motion } from "./motion";
 import type { DeckCommand } from "./press";
-import { breathingHomes, homeKeyPress, inboxView, limitKeyPress, tileFor } from "./tiles";
+import { type Face, faceOf, renderFace } from "./strips";
+import { breathingHomes, homeKeyPress, inboxView, limitKeyPress } from "./tiles";
+
+/** Where an image goes: a key (`setImage`) or a dial's touch strip segment (`setStrip`). */
+export type ImageKind = "key" | "strip";
 
 export interface DeckOptions {
-  /** Hands one image to one key; true when the surface accepted it. Must not throw (`KeyFrames` sends through it). */
-  send: (keyId: string, image: string) => boolean;
+  /** Hands one image to one key or dial; true when the surface accepted it. Must not throw (`KeyFrames` sends through it). */
+  send: (keyId: string, image: string, kind: ImageKind) => boolean;
   maxFramesPerSecond?: number;
   timeZone?: string;
   /** One line per key whose tile could not be rendered (once until it renders again). */
@@ -52,7 +56,7 @@ export class Deck {
   readonly #keys = new KeyBook<KeyPlacement>("slot");
   readonly #slots = new SlotTable(0);
   readonly #cycler = new InboxCycler();
-  readonly #frames: KeyFrames<SessionTile>;
+  readonly #frames: KeyFrames<Face>;
   readonly #tileOptions: { timeZone?: string; platform?: Platform };
   readonly #feedback = new PressFeedback();
   readonly #motion: Motion;
@@ -67,12 +71,13 @@ export class Deck {
     const max = o.maxFramesPerSecond ?? DEFAULT_MAX_FRAMES;
     this.#motion = new Motion(max);
     this.#frames = new KeyFrames({
-      send: o.send,
+      send: (id, image) =>
+        o.send(id, image, this.#keys.get(id)?.controller === "Encoder" ? "strip" : "key"),
       max,
       log: o.log ?? (() => {}),
-      render: (tile) => renderSession(tile, { variant: this.#variant }),
-      signature: contentSignature,
-      priority: framePriority,
+      render: (face) => renderFace(face, this.#variant),
+      signature: (face) => contentSignature(face.tile),
+      priority: (face, changed, breathes) => framePriority(face.tile, changed, breathes),
       errorText: String,
     });
   }
@@ -157,8 +162,11 @@ export class Deck {
       }
       case "limit5h":
       case "limitWeek":
+      case "limitsDial":
       case "extra": {
-        const cmd = limitKeyPress(key.role, this.#state.limits, kind, now);
+        // the limits dial reloads both windows, as a 5h key does
+        const role = key.role === "limitsDial" ? "limit5h" : key.role;
+        const cmd = limitKeyPress(role, this.#state.limits, kind, now);
         if (cmd) out.push(cmd);
         break;
       }
@@ -289,7 +297,7 @@ export class Deck {
         key.role === "home"
           ? !key.back && homes.length > 0
           : slotIndex >= 0 && animated.has(slotIds[slotIndex] ?? "");
-      this.#frames.draw(key.id, () => tileFor(key, slotIndex, state, ctx), {
+      this.#frames.draw(key.id, () => faceOf(key, slotIndex, state, ctx), {
         ...(slotIndex >= 0 ? { subject: slotIds[slotIndex] ?? null } : {}),
         breathes,
       });

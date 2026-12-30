@@ -17,7 +17,7 @@
 #   VIBETRIBE_DEPLOY_PLUGINS_MAC  Mac plugin folder used instead of the one under ~/Library
 #   VIBETRIBE_DEPLOY_SRC          plugin folder to deploy instead of <plugin-dir>/<uuid>.sdPlugin
 set -euo pipefail
-FILES=(bin imgs profiles ui manifest.json)
+FILES=(bin imgs layouts profiles ui manifest.json)
 
 die() {
   echo "deploy: $*" >&2
@@ -34,6 +34,10 @@ SRC=${VIBETRIBE_DEPLOY_SRC:-$1/$UUID.sdPlugin}
 [ -d "$SRC/profiles" ] || die "$SRC/profiles missing - run: pnpm plugin:build [code|ci]"
 [ -d "$SRC/ui" ] || die "$SRC/ui missing"
 [ -f "$SRC/manifest.json" ] || die "$SRC/manifest.json missing"
+# only a plugin with dials has touch strip layouts (VibeTribe CI has none)
+if grep -q '"layouts/' "$SRC/manifest.json"; then
+  [ -d "$SRC/layouts" ] || die "$SRC/layouts missing"
+fi
 
 # Stream Deck's plugin folder on Windows, found from WSL through %APPDATA%
 windows_plugins() {
@@ -77,7 +81,7 @@ has_files() { [ -n "$(ls -A "$1" 2>/dev/null)" ]; }
 # a leftover $NEW is only ever our own staging; files in a leftover $OLD may be the only copy of
 # the previous version (a restore that failed, or a run killed during the swap)
 if has_files "$OLD"; then
-  die "an earlier deploy left files in $OLD (the previous version): replace bin, imgs, ui and manifest.json in $DEST with those in $OLD, or delete $OLD and deploy again if you want the new build"
+  die "an earlier deploy left files in $OLD (the previous version): replace bin, imgs, layouts, ui and manifest.json in $DEST with those in $OLD, or delete $OLD and deploy again if you want the new build"
 fi
 rm -rf "${NEW:?}" "${OLD:?}"
 # KEEP_OLD=1 while $DEST may be incomplete (from the start of the swap until it or the rollback is done)
@@ -96,6 +100,10 @@ trap cleanup EXIT
 mkdir "$NEW"
 cp -r "$SRC/bin" "$SRC/imgs" "$SRC/profiles" "$SRC/ui" "$SRC/manifest.json" "$NEW/" || die "copy failed - the installed plugin was not changed"
 
+if [ -d "$SRC/layouts" ]; then
+  cp -r "$SRC/layouts" "$NEW/" || die "copy failed - the installed plugin was not changed"
+fi
+
 # 2. swap: old files out, new files in; every step is a rename
 mkdir -p "$DEST"
 mkdir "$OLD"
@@ -105,7 +113,7 @@ swap() {
     if [ -e "$DEST/$f" ]; then mv "$DEST/$f" "$OLD/$f" || return 1; fi
   done
   for f in "${FILES[@]}"; do
-    mv "$NEW/$f" "$DEST/$f" || return 1
+    if [ -e "$NEW/$f" ] || [ "$f" != layouts ]; then mv "$NEW/$f" "$DEST/$f" || return 1; fi
   done
 }
 rollback() {

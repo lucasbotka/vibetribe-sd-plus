@@ -2,13 +2,14 @@
  * A profile a plugin ships. `entry` is the manifest `Profiles` name that `switchToProfile` takes;
  * `displayName` is the name Stream Deck shows; `seed` keeps each profile's generated ids apart;
  * `layout` holds the keys row by row, and `back` is a key whose instance setting leads back to the
- * previous profile.
+ * previous profile; `dials` are the dials from the left, null leaves one free.
  */
 export interface BundledProfile<Key extends string> {
   entry: string;
   displayName: string;
   deviceType: number;
   layout: readonly (readonly (Key | "back")[])[];
+  dials?: readonly (Key | null)[];
   seed: string;
 }
 

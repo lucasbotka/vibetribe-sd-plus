@@ -5,7 +5,7 @@ import {
   type SessionView,
   waitingInOrder,
 } from "@vibetribe/core";
-import { breathLevel, breathStepStart, type PressKind, profileFor } from "@vibetribe/deck";
+import { breathLevel, breathStepStart, type PressKind } from "@vibetribe/deck";
 import type { HubState } from "@vibetribe/hub";
 import type { Platform } from "@vibetribe/infra";
 import {
@@ -13,12 +13,12 @@ import {
   homeTile,
   inboxTile,
   type KeyFlash,
+  type LimitTile,
   limitTile,
   type SessionTile,
   slotTile,
 } from "@vibetribe/render/sessions";
-import { BUNDLED_PROFILE } from "../ids";
-import { PROFILES } from "../layouts";
+import { profileOfDevice } from "../layouts";
 import type { KeyPlacement } from "./keys";
 import type { DeckCommand } from "./press";
 import { homeHealth, statusTile } from "./status";
@@ -116,15 +116,31 @@ export function breathingHomes(
 }
 
 /**
- * A short press on a home key: back to the previous profile, into the bundled profile, or none
- * exists for this device (`profileFor`).
+ * A short press on a home key: back to the previous profile, into the profile bundled for this
+ * device, or none exists for it (`profileOfDevice`).
  */
 export function homeKeyPress(key: KeyPlacement): DeckCommand {
   const target = { keyId: key.id, device: key.device };
   if (key.back) return { type: "switch_profile", ...target };
-  return profileFor(PROFILES, BUNDLED_PROFILE, key.deviceType)
-    ? { type: "switch_profile", ...target, profile: BUNDLED_PROFILE }
+  const profile = profileOfDevice(key.deviceType)?.entry;
+  return profile
+    ? { type: "switch_profile", ...target, profile }
     : { type: "no_profile", ...target };
+}
+
+/** The 5-hour or weekly limit as its key (and the limits strip) shows it. */
+export function limitTileOf(label: "5h" | "Week", state: HubState, ctx: TileContext): LimitTile {
+  const { limits } = state;
+  const five = label === "5h";
+  return limitTile(
+    label,
+    five ? limits.fiveHour : limits.sevenDay,
+    limits.auth,
+    ctx.now,
+    ctx.timeZone,
+    limits.noWindow.includes(five ? "five_hour" : "seven_day"),
+    loginLeft(limits.loginExpiresAt, ctx.now),
+  );
 }
 
 /**
@@ -160,25 +176,9 @@ export function tileFor(
         clockStepS: ctx.clockStepS ?? 1,
       });
     case "limit5h":
-      return limitTile(
-        "5h",
-        limits.fiveHour,
-        limits.auth,
-        ctx.now,
-        ctx.timeZone,
-        limits.noWindow.includes("five_hour"),
-        loginLeft(limits.loginExpiresAt, ctx.now),
-      );
+      return limitTileOf("5h", state, ctx);
     case "limitWeek":
-      return limitTile(
-        "Week",
-        limits.sevenDay,
-        limits.auth,
-        ctx.now,
-        ctx.timeZone,
-        limits.noWindow.includes("seven_day"),
-        loginLeft(limits.loginExpiresAt, ctx.now),
-      );
+      return limitTileOf("Week", state, ctx);
     case "extra":
       return extraTile(limits.extra, limits.auth, ctx.timeZone);
     case "status":
@@ -191,5 +191,8 @@ export function tileFor(
       };
     case "credits":
       return { kind: "credits" };
+    case "limitsDial":
+      // a dial only (`stripFor`); never drawn on a key
+      return { kind: "empty" };
   }
 }

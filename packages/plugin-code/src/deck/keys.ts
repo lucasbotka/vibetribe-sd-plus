@@ -1,3 +1,7 @@
+/**
+ * What an action does. Every role is a key except `limitsDial`, which exists only on a dial
+ * (Stream Deck +); `extra` and `status` can be either.
+ */
 export type KeyRole =
   | "slot"
   | "inbox"
@@ -6,7 +10,8 @@ export type KeyRole =
   | "extra"
   | "status"
   | "home"
-  | "credits";
+  | "credits"
+  | "limitsDial";
 
 export const KEY_ROLES: readonly KeyRole[] = [
   "slot",
@@ -17,15 +22,21 @@ export const KEY_ROLES: readonly KeyRole[] = [
   "status",
   "home",
   "credits",
+  "limitsDial",
 ];
 
-/** One visible key: the action instance id plus where it sits. */
+/**
+ * One visible key or dial: the action instance id plus where it sits. A dial sits in row 0, its
+ * column is the dial's index.
+ */
 export interface KeyPlacement {
   id: string;
   role: KeyRole;
   device: string;
   row: number;
   column: number;
+  /** "Encoder": a dial, whose image goes to its touch strip segment; absent: a key */
+  controller?: "Encoder";
   /** home keys: the SDK's device type, which decides whether a profile exists */
   deviceType?: number;
   /** home keys: the instance setting of the key inside the bundled profile that leads back */

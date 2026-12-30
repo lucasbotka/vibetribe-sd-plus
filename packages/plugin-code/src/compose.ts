@@ -1,5 +1,5 @@
 import type { SessionView } from "@vibetribe/core";
-import type { DeckSurface, PressKind } from "@vibetribe/deck";
+import type { DialSurface, PressKind } from "@vibetribe/deck";
 import {
   type HubConfig,
   ingressError,
@@ -27,7 +27,7 @@ export interface DeckController {
 }
 
 export interface VibeTribeOptions {
-  surface: DeckSurface;
+  surface: DialSurface;
   hub: HubConfig;
   log: (line: string) => void;
   /** Opens jump links (spec §9). Absent: every jump is logged and fails, nothing is ever opened. */
@@ -96,7 +96,8 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
   /** read by the deck's links and by `jump` alike, so a press opens what its link named */
   let opencodeWeb: string | null = null;
   const deck = new Deck({
-    send: (id, image) => o.surface.setImage(id, image),
+    send: (id, image, kind) =>
+      kind === "strip" ? o.surface.setStrip(id, image) : o.surface.setImage(id, image),
     maxFramesPerSecond: o.maxFramesPerSecond,
     timeZone: o.timeZone,
     log,

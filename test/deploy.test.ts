@@ -27,6 +27,9 @@ let src = "";
 let plugins = "";
 let dest = "";
 
+/** Names a strip layout, so deploy.sh insists on the `layouts` folder. */
+const NEW_MANIFEST = '{ "layout": "layouts/strip.json" }';
+
 const write = (path: string, text: string): void => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
@@ -38,8 +41,9 @@ beforeEach(() => {
   write(join(src, "bin", "plugin.js"), "new-plugin");
   write(join(src, "imgs", "a.png"), "new-img");
   write(join(src, "ui", "slot.html"), "new-ui");
+  write(join(src, "layouts", "strip.json"), "new-layout");
   write(join(src, "profiles", "VibeTribe.streamDeckProfile"), "new-profile");
-  write(join(src, "manifest.json"), "new-manifest");
+  write(join(src, "manifest.json"), NEW_MANIFEST);
   plugins = join(root, "fakec", "appdata", "Elgato", "StreamDeck", "Plugins");
   dest = join(plugins, `${UUID}.sdPlugin`);
   const shims = join(root, "shims");
@@ -83,7 +87,8 @@ describe.skipIf(!hasBash)("deploy.sh", () => {
     expect(read(join(dest, "bin", "plugin.js"))).toBe("new-plugin");
     expect(read(join(dest, "imgs", "a.png"))).toBe("new-img");
     expect(read(join(dest, "ui", "slot.html"))).toBe("new-ui");
-    expect(read(join(dest, "manifest.json"))).toBe("new-manifest");
+    expect(read(join(dest, "layouts", "strip.json"))).toBe("new-layout");
+    expect(read(join(dest, "manifest.json"))).toBe(NEW_MANIFEST);
     expect(out).toContain(RESTART);
     expect(readdirSync(plugins)).toEqual([`${UUID}.sdPlugin`]); // no .new / .old left behind
   });
@@ -100,7 +105,7 @@ describe.skipIf(!hasBash)("deploy.sh", () => {
     expect(read(join(dest, "bin", "plugin.js"))).toBe("new-plugin");
     expect(existsSync(join(dest, "bin", "stale.js"))).toBe(false);
     expect(existsSync(join(dest, "imgs", "gone.png"))).toBe(false);
-    expect(read(join(dest, "manifest.json"))).toBe("new-manifest");
+    expect(read(join(dest, "manifest.json"))).toBe(NEW_MANIFEST);
     expect(read(join(dest, "logs", "sdk.log"))).toBe("keep me");
     // the restart link only works in developer mode: the app must be restarted by hand
     expect(out).toContain(RESTART);
@@ -224,7 +229,7 @@ exec /bin/mv "$@"
     expect(read(join(target, "imgs", "a.png"))).toBe("new-img");
     expect(read(join(target, "ui", "slot.html"))).toBe("new-ui");
     expect(read(join(target, "profiles", "VibeTribe.streamDeckProfile"))).toBe("new-profile");
-    expect(read(join(target, "manifest.json"))).toBe("new-manifest");
+    expect(read(join(target, "manifest.json"))).toBe(NEW_MANIFEST);
     expect(read(join(target, "logs", "sdk.log"))).toBe("keep me");
     expect(readdirSync(mac)).toEqual([`${UUID}.sdPlugin`]);
     expect(out).toContain(`deployed to ${target}`);
@@ -271,6 +276,7 @@ exec /bin/mv "$@"
     ["bin/plugin.js", join("bin", "plugin.js")],
     ["imgs", "imgs"],
     ["ui", "ui"],
+    ["layouts", "layouts"],
     ["manifest.json", "manifest.json"],
   ])("refuses when %s is missing in the source", (name, rel) => {
     mkdirSync(plugins, { recursive: true });

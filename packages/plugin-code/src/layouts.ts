@@ -1,8 +1,8 @@
 import type { BundledProfile } from "@vibetribe/deck";
 import type { KeyRole } from "./deck/keys";
-import { BUNDLED_PROFILE } from "./ids";
+import { BUNDLED_PROFILE, PLUS_PROFILE } from "./ids";
 
-/** The `back` key is a home key that leads back to the previous profile. */
+/** One profile per device type. The `back` key is a home key that leads back to the previous profile. */
 export const PROFILES: readonly BundledProfile<KeyRole>[] = [
   {
     entry: BUNDLED_PROFILE,
@@ -15,4 +15,20 @@ export const PROFILES: readonly BundledProfile<KeyRole>[] = [
     ],
     seed: "",
   },
+  {
+    entry: PLUS_PROFILE,
+    displayName: "VibeTribe Plus",
+    deviceType: 7,
+    layout: [
+      ["back", "inbox", "slot", "slot"],
+      ["slot", "slot", "slot", "slot"],
+    ],
+    dials: [null, "limitsDial", "extra", "status"],
+    seed: "plus-",
+  },
 ];
+
+/** The profile bundled for devices of `deviceType`, or null when none is made for them. */
+export function profileOfDevice(deviceType: number | undefined): BundledProfile<KeyRole> | null {
+  return PROFILES.find((p) => p.deviceType === deviceType) ?? null;
+}

@@ -7,10 +7,11 @@ import { crc32, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { bundledProfileEntries, writeBundledProfile, zip } from "../scripts/bundled-profile";
 import { KEY_ROLES } from "../src/deck/keys";
-import { ACTION_UUIDS, BUNDLED_PROFILE, PLUGIN_UUID } from "../src/ids";
+import { ACTION_UUIDS, BUNDLED_PROFILE, PLUGIN_UUID, PLUS_PROFILE } from "../src/ids";
 import { PROFILES } from "../src/layouts";
 
 const MK2_MODEL = "20GBL9901";
+const PLUS_MODEL = "20GBD9901";
 
 const NAMES = {
   slot: "Session slot",
@@ -21,6 +22,7 @@ const NAMES = {
   status: "Status",
   home: "VibeTribe",
   credits: "API Credits",
+  limitsDial: "Limits",
 };
 
 interface Page {
@@ -121,9 +123,9 @@ describe("bundled profile", () => {
     });
   });
 
-  it("the Code profile is still called VibeTribe", () => {
+  it("the Code profiles are called VibeTribe and VibeTribe Plus", () => {
     expect(profile.Name).toBe("VibeTribe");
-    expect(PROFILES.map((p) => p.displayName)).toEqual(["VibeTribe"]);
+    expect(PROFILES.map((p) => p.displayName)).toEqual(["VibeTribe", "VibeTribe Plus"]);
   });
 
   it("shows only VibeTribe keys: the back key top left, then the overview, nine slots", () => {
@@ -191,7 +193,10 @@ describe("writeBundledProfile", () => {
     const dir = mkdtempSync(join(tmpdir(), "vt-profile-"));
     try {
       const written = writeBundledProfile(dir, MANIFEST);
-      expect(written).toEqual([join(dir, `${BUNDLED_PROFILE}.streamDeckProfile`)]);
+      expect(written).toEqual([
+        join(dir, `${BUNDLED_PROFILE}.streamDeckProfile`),
+        join(dir, `${PLUS_PROFILE}.streamDeckProfile`),
+      ]);
       const back = unzip(readFileSync(written[0] ?? ""));
       expect([...back.keys()]).toEqual(entries.map((e) => e.name));
     } finally {
@@ -210,6 +215,111 @@ describe("profile name", () => {
   });
 });
 
+describe("Stream Deck + profile", () => {
+  const plus = bundledProfileEntries(MANIFEST, PLUS_PROFILE);
+  const plusJson = (name: string): unknown => {
+    const e = plus.find((x) => x.name === name);
+    if (!e) throw new Error(`no ${name}`);
+    return JSON.parse(e.data?.toString("utf8") ?? "");
+  };
+  const plusManifest =
+    plus.find((e) => /^Profiles\/[^/]+\.sdProfile\/manifest\.json$/.test(e.name))?.name ?? "";
+  const plusRoot = plusManifest.replace("/manifest.json", "");
+  const plusProfile = plusJson(plusManifest) as {
+    Name: string;
+    Device: { Model: string };
+    Pages: { Default: string; Pages: string[] };
+  };
+  type Controller = {
+    Type: string;
+    Actions: Record<
+      string,
+      { UUID: string; Name: string; Settings: unknown; ActionID: string } & Record<string, unknown>
+    > | null;
+  };
+  const plusPage = (id: string) =>
+    plusJson(`${plusRoot}/Profiles/${id.toUpperCase()}/manifest.json`) as {
+      Controllers: Controller[];
+    };
+  const plusContent = plusPage(plusProfile.Pages.Pages[0] ?? "");
+
+  it("is made for the Stream Deck + and named after the entry", () => {
+    expect(plusJson("package.json")).toMatchObject({
+      DeviceModel: PLUS_MODEL,
+      RequiredPlugins: [PLUGIN_UUID],
+    });
+    expect(plusProfile.Device.Model).toBe(PLUS_MODEL);
+    expect(plusProfile.Name).toBe("VibeTribe Plus");
+    expect(plusProfile.Pages.Pages).toHaveLength(1);
+  });
+
+  it("every page has a keypad and a dial controller; the default page is empty", () => {
+    expect(plusPage(plusProfile.Pages.Default).Controllers).toEqual([
+      { Actions: null, Type: "Keypad" },
+      { Actions: null, Type: "Encoder" },
+    ]);
+    expect(plusContent.Controllers.map((c) => c.Type)).toEqual(["Keypad", "Encoder"]);
+  });
+
+  it("the eight keys: back top left, inbox, six slots", () => {
+    const keys = plusContent.Controllers[0]?.Actions ?? {};
+    const lines = Object.entries(keys).map(([place, e]) => `${place}  ${e.UUID}`);
+    expect(lines).toEqual([
+      `0,0  ${ACTION_UUIDS.home}`,
+      `1,0  ${ACTION_UUIDS.inbox}`,
+      `2,0  ${ACTION_UUIDS.slot}`,
+      `3,0  ${ACTION_UUIDS.slot}`,
+      `0,1  ${ACTION_UUIDS.slot}`,
+      `1,1  ${ACTION_UUIDS.slot}`,
+      `2,1  ${ACTION_UUIDS.slot}`,
+      `3,1  ${ACTION_UUIDS.slot}`,
+    ]);
+    expect(keys["0,0"]?.Settings).toEqual({ back: true });
+  });
+
+  it("the dials: the first stays free, then limits, extra usage and status", () => {
+    const dials = plusContent.Controllers[1]?.Actions ?? {};
+    expect(Object.entries(dials).map(([place, e]) => `${place}  ${e.UUID}  ${e.Name}`)).toEqual([
+      `1,0  ${ACTION_UUIDS.limitsDial}  Limits`,
+      `2,0  ${ACTION_UUIDS.extra}  Extra Usage`,
+      `3,0  ${ACTION_UUIDS.status}  Status`,
+    ]);
+    for (const e of Object.values(dials)) {
+      expect(Object.keys(e).sort()).toEqual([
+        "ActionID",
+        "LinkedTitle",
+        "Name",
+        "Plugin",
+        "Resources",
+        "Settings",
+        "State",
+        "States",
+        "UUID",
+      ]);
+      expect(e).toMatchObject({
+        LinkedTitle: true,
+        Plugin: { Name: "VibeTribe", UUID: PLUGIN_UUID, Version: "2.3.4.5" },
+        Resources: null,
+        Settings: {},
+        State: 0,
+        States: [{}],
+      });
+    }
+  });
+
+  it("shares no profile, page or key id with the MK.2 profile", () => {
+    const names = new Set(entries.map((e) => e.name));
+    for (const e of plus)
+      if (e.name.endsWith("/manifest.json")) expect(names.has(e.name)).toBe(false);
+    const ids = plusContent.Controllers.flatMap((c) =>
+      Object.values(c.Actions ?? {}).map((e) => e.ActionID),
+    );
+    const mk2 = Object.values(content.Controllers[0]?.Actions ?? {}).map((e) => e.ActionID);
+    expect(ids.filter((i) => mk2.includes(i ?? ""))).toEqual([]);
+    expect(new Set(ids).size).toBe(11);
+  });
+});
+
 describe("bundled profile entry", () => {
   const dir = fileURLToPath(new URL(`../${PLUGIN_UUID}.sdPlugin`, import.meta.url));
   const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as {
@@ -218,12 +328,14 @@ describe("bundled profile entry", () => {
 
   it("names the files the build writes, for the device the code checks; installs and switches only on a press", () => {
     const flags = {
-      DeviceType: 0,
       Readonly: false,
       DontAutoSwitchWhenInstalled: true,
       AutoInstall: false,
     };
-    expect(manifest.Profiles).toEqual([{ Name: BUNDLED_PROFILE, ...flags }]);
+    expect(manifest.Profiles).toEqual([
+      { Name: BUNDLED_PROFILE, DeviceType: 0, ...flags },
+      { Name: PLUS_PROFILE, DeviceType: 7, ...flags },
+    ]);
   });
 
   it("the package keeps it: .sdignore does not name it", () => {

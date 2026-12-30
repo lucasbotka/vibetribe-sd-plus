@@ -1,13 +1,18 @@
 import { FRAME_PRIORITY, type FramePriority } from "@vibetribe/deck";
-import type { SessionTile } from "@vibetribe/render/sessions";
+import type { SessionTile, StripTile } from "@vibetribe/render/sessions";
 
 /**
  * What a tile says apart from its clocks: wait times (slot and inbox top), breathing level, reset
  * countdown and the stale/reset notes change without any event. Only a change of this signature
  * is a state frame.
  */
-export function contentSignature(tile: SessionTile): string {
+export function contentSignature(tile: SessionTile | StripTile): string {
   const copy: Record<string, unknown> = { ...tile };
+  const clockless = (m: { resetIn?: string | null; note?: string | null }) => ({
+    ...m,
+    resetIn: null,
+    note: null,
+  });
   if (tile.kind === "slot") {
     delete copy.wait;
     delete copy.level;
@@ -17,6 +22,9 @@ export function contentSignature(tile: SessionTile): string {
   } else if (tile.kind === "limit") {
     delete copy.resetIn;
     delete copy.note;
+  } else if (tile.kind === "limits") {
+    copy.fiveHour = clockless(tile.fiveHour);
+    copy.week = clockless(tile.week);
   } else if (tile.kind === "extra") {
     delete copy.note;
   } else if (tile.kind === "home") {
@@ -30,7 +38,7 @@ export function contentSignature(tile: SessionTile): string {
  * breathing key, a working-dot step, or a clock: none of them may eat the breathing headroom.
  */
 export function framePriority(
-  tile: SessionTile,
+  tile: SessionTile | StripTile,
   changed: boolean,
   breathes: boolean,
 ): FramePriority {

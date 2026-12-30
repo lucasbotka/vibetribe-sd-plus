@@ -3,7 +3,7 @@ import type { SessionView } from "@vibetribe/core";
 import type { HubState } from "@vibetribe/hub";
 import type { Platform } from "@vibetribe/infra";
 import type { Variant } from "@vibetribe/render";
-import { Deck } from "../src/deck/deck";
+import { Deck, type ImageKind } from "../src/deck/deck";
 import { defaultMk2Layout, type KeyPlacement } from "../src/deck/keys";
 
 export function view(over: Partial<SessionView> = {}): SessionView {
@@ -87,11 +87,11 @@ export function deckHarness(
     jumpUrl?: (v: SessionView) => string | null;
   } = {},
 ) {
-  const sends: { id: string; image: string }[] = [];
+  const sends: { id: string; image: string; kind: ImageKind }[] = [];
   let refused: string | null = null;
   const d = new Deck({
-    send: (id, image) => {
-      sends.push({ id, image });
+    send: (id, image, kind) => {
+      sends.push({ id, image, kind });
       return id !== refused;
     },
     maxFramesPerSecond: o.max ?? 10,

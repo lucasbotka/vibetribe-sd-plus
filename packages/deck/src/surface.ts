@@ -12,3 +12,9 @@ export interface DeckSurface {
   /** `profile`: a name from the manifest; absent: the previous profile of that device. */
   switchProfile(keyId: string, device: string, profile?: string): void;
 }
+
+/** A deck that also has dials with a touch strip (Stream Deck +). */
+export interface DialSurface extends DeckSurface {
+  /** The image of a dial's strip segment (the `canvas` of `layouts/strip.json`); answers like `setImage`. */
+  setStrip(dialId: string, image: string): boolean;
+}
