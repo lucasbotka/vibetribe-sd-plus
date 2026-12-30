@@ -13,10 +13,22 @@ The author of the original is welcome to take over any of these changes (same MI
 | Change | Details |
 |---|---|
 | **WSL behind NAT works:** hooks send their events through Windows' `curl.exe`, so sessions in WSL show `Done` | [ADR 0024](adr/0024-wsl-posts-through-windows-curl.md) |
-| **Running time:** a working session shows how long it has been running | [ADR 0023](adr/0023-running-time-from-the-turn-start.md) |
+| **Running time:** a working session shows how long it has been running, counting seconds in its first minute | [ADR 0023](adr/0023-running-time-from-the-turn-start.md), [ADR 0026](adr/0026-running-time-ticks-every-second.md) |
 | **Stream Deck +:** its own profile with limits, extra usage and status on the touch strip; by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus), carried over to 2.0 | [ADR 0025](adr/0025-stream-deck-plus-as-a-second-device.md), [guide](guide.md#stream-deck-) |
 
 Not done yet: dial 1 is empty and turning a dial does nothing.
+
+## Versions
+
+The fourth number counts the builds of this fork on top of the original's 2.0.0.
+
+| Version | Date | What changed |
+|---|---|---|
+| 2.0.0.5 | 2026-12-31 | The running time ticks every second in its first minute, like the waiting time |
+| 2.0.0.4 | 2026-12-30 | The running time survives a restart and keeps moving while other keys breathe; hooks no longer wait for a hub that is not running |
+| 2.0.0.3 | 2026-12-30 | Hooks in WSL send their events through Windows' `curl.exe` |
+| 2.0.0.2 | 2026-12-30 | A working session shows how long it has been running |
+| 2.0.0.1 | 2026-12-30 | Stream Deck + support carried over to VibeTribe 2.0 |
 
 ## Install and update
 

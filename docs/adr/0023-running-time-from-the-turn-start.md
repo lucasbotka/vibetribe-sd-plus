@@ -1,6 +1,6 @@
 # 0023: The running time counts from the start of the turn
 
-- Status: accepted (2026-12-30); extends 0004 and 0021
+- Status: accepted (2026-12-30); extends 0004 and 0021; partly superseded by 0026 (the 10 s steps)
 
 ## Context
 A working key shows no time. The session file's `statusUpdatedAt` moves during a turn, so it does not say how long the turn runs. Without hooks (WSL behind NAT) the session file is the only source, and after a restart the hub first sees a turn in its middle.

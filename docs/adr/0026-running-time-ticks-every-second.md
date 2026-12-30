@@ -1,6 +1,6 @@
 # 0026: The running time ticks every second in its first minute
 
-- Status: accepted (2026-12-30); changes 0023
+- Status: accepted (2026-12-30); supersedes 0023 in part (the 10 s steps)
 
 ## Context
 A waiting key counts its first minute in seconds. The running time of a working key (0023) moved in 10 s steps there, so two clocks on one deck behaved differently and the running time looked late. 0023 rejected a tick every second because of the budget of 10 images per second.
@@ -17,4 +17,5 @@ The budget guard answers 0023's objection. A working key whose running time is u
 ## Consequences
 - Up to one more image per second for every working key in the first minute of its turn.
 - Over the budget these keys step by 2 s, and when breathing keys leave only one clock image per second, the clocks share it: measured with two breathing keys, four fresh turns and the inbox clock, each running time moves every 4 to 6 s.
+- The working dots stand still sooner, on every working key: a fresh turn beside two breathing keys is enough, or four beside one, or seven without any. It ends with the turn's first minute or the breathing.
 - The rest of 0023 stands: where the start comes from, the priority of a clock frame, the job count in the clock's place.
