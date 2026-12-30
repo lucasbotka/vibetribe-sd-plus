@@ -12,7 +12,7 @@ import {
   type WindowView,
   waitingInOrder,
 } from "@vibetribe/core";
-import { runSeconds, waitSeconds } from "../clock";
+import { clockSeconds } from "../clock";
 import { formatClock } from "../format";
 import { formatDuration, formatLeft, formatMoney } from "./format";
 import type { ExtraTile, HomeTile, InboxTile, KeyFlash, LimitTile, SlotTile } from "./model";
@@ -92,7 +92,7 @@ export function slotTile(v: SessionView, ctx: SlotContext): SlotTile {
     agent: v.agent,
     wait:
       isWaitingState(v.state) && since !== null
-        ? waitSeconds(since, clockAt, ctx.clockStepS)
+        ? clockSeconds(since, clockAt, ctx.clockStepS)
         : null,
     detail: detailOf(v),
     bgCount: v.background.count,
@@ -101,7 +101,7 @@ export function slotTile(v: SessionView, ctx: SlotContext): SlotTile {
     level: breath?.level ?? 1,
     tick: v.state === "working" ? (ctx.tick ?? 0) : 0,
     ...(v.state === "working" && v.workingSince !== undefined
-      ? { run: runSeconds(v.workingSince, ctx.now) }
+      ? { run: clockSeconds(v.workingSince, ctx.now, ctx.clockStepS) }
       : {}),
     ...(ctx.flash ? { flash: ctx.flash } : {}),
     ...(v.compacted && v.state === "idle" ? { compacted: true } : {}),
@@ -126,7 +126,7 @@ export function inboxTile(s: InboxSummary, ctx: InboxContext): InboxTile {
           wait:
             top.episodeSince === null
               ? null
-              : waitSeconds(top.episodeSince, ctx.now, ctx.clockStepS),
+              : clockSeconds(top.episodeSince, ctx.now, ctx.clockStepS),
         }
       : null,
     overflow: s.overflowCount,

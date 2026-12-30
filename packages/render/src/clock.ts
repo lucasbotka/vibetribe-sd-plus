@@ -1,21 +1,12 @@
 /** Clock and count words both families share. */
 
 /**
- * Seconds waited since `since`, as the clock shows them: below one minute in steps of
- * `clockStepS`; never negative (clock jumps).
+ * Seconds since `since`, as a wait clock or a running time shows them: below one minute in steps
+ * of `clockStepS`; never negative (clock jumps).
  */
-export function waitSeconds(since: number, at: number, clockStepS: 1 | 2 = 1): number {
+export function clockSeconds(since: number, at: number, clockStepS: 1 | 2 = 1): number {
   const s = Math.max(0, Math.floor((at - since) / 1000));
   return s < 60 ? s - (s % clockStepS) : s;
-}
-
-/** In its first minute the clock of a running turn moves every 10 s: it informs, it does not call. */
-const RUN_STEP_S = 10;
-
-/** Seconds a turn has run since `since`, as the clock shows them; never negative (clock jumps). */
-export function runSeconds(since: number, at: number): number {
-  const s = Math.max(0, Math.floor((at - since) / 1000));
-  return s < 60 ? s - (s % RUN_STEP_S) : s;
 }
 
 /**

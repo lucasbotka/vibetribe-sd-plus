@@ -8,7 +8,10 @@ const WORKING_FPS = 0.5;
 export interface FrameDemand {
   /** keys breathing now */
   breathing: number;
-  /** clocks under one minute that tick every second; a breathing key's clock rides on its breath frames */
+  /**
+   * wait clocks and running times under one minute, which tick every second; a breathing key's
+   * clock rides on its breath frames
+   */
   secondClocks: number;
   /** working keys whose dots advance */
   working: number;
@@ -35,7 +38,7 @@ export function planFrames(d: FrameDemand, maxPerSecond = 10): FramePlan {
 /** Working dots: the lit dot moves every 2 s (handoff › Bewegung). */
 export const WORKING_TICK_MS = 2_000;
 
-/** A wait clock ticks every second only in its first minute ("42 s"), then every minute. */
+/** A wait clock or a running time ticks every second only in its first minute ("42 s"). */
 const SECOND_CLOCK_MS = 60_000;
 
 export interface MotionInput {
@@ -45,6 +48,8 @@ export interface MotionInput {
   animated: ReadonlySet<string>;
   /** the session whose wait clock the inbox shows (comfortable, inbox key visible), else null */
   inboxClock: SessionView | null;
+  /** a working key shows its background jobs in place of its running time (comfortable) */
+  jobsReplaceRun: boolean;
 }
 
 export interface MotionFrame {
@@ -57,16 +62,26 @@ export interface MotionFrame {
 const ticksEverySecond = (v: SessionView, now: number): boolean =>
   isWaitingState(v.state) && v.episodeSince !== null && now - v.episodeSince < SECOND_CLOCK_MS;
 
+const runsEverySecond = (v: SessionView, now: number, jobsReplaceRun: boolean): boolean =>
+  v.state === "working" &&
+  v.workingSince !== undefined &&
+  now - v.workingSince < SECOND_CLOCK_MS &&
+  !(jobsReplaceRun && (v.background.count > 0 || v.background.stale));
+
 /**
  * Images per second the visible keys want besides state changes. A breathing key's clock rides on
- * its breath frames and costs nothing extra; the inbox clock is a key of its own.
+ * its breath frames and costs nothing extra; the inbox clock is a key of its own; a working key in
+ * its first minute counts twice, as its dot steps and its running time are not aligned.
  */
 export function frameDemand(input: MotionInput, now: number): FrameDemand {
   const calm = input.shown.filter((v) => !input.animated.has(v.id));
   const inbox = input.inboxClock !== null && ticksEverySecond(input.inboxClock, now) ? 1 : 0;
+  const clocks = calm.filter(
+    (v) => ticksEverySecond(v, now) || runsEverySecond(v, now, input.jobsReplaceRun),
+  );
   return {
     breathing: input.shown.length - calm.length,
-    secondClocks: calm.filter((v) => ticksEverySecond(v, now)).length + inbox,
+    secondClocks: clocks.length + inbox,
     working: input.shown.filter((v) => v.state === "working").length,
   };
 }

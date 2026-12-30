@@ -10,9 +10,9 @@ import {
 import {
   type BackTile,
   clockParts,
+  clockSeconds,
   type EmptyTile,
   formatClock,
-  waitSeconds,
 } from "@vibetribe/render";
 import type { PipelineFamilyTile, PipelinesTile, PipelineTile } from "@vibetribe/render/pipelines";
 
@@ -87,7 +87,7 @@ export function pipelineTile(
     schedule: unit.schedule,
     state: unit.state,
     fixRunning: unit.fixRunning,
-    since: clockParts(waitSeconds(unit.since, clockAt)).join(" "),
+    since: clockParts(clockSeconds(unit.since, clockAt)).join(" "),
     ...(level === null ? {} : { level }),
     note,
   };

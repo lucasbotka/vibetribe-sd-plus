@@ -1,6 +1,6 @@
 import type { SessionView } from "@vibetribe/core";
 import { describe, expect, it } from "vitest";
-import { waitSeconds } from "../src/clock";
+import { clockSeconds } from "../src/clock";
 import { formatClock } from "../src/format";
 import { formatDuration, formatMoney } from "../src/sessions/format";
 import { extraTile, inboxTile, limitTile, slotTile } from "../src/sessions/fromCore";
@@ -44,16 +44,16 @@ const permission = {
   episodeSeen: false,
 };
 
-describe("waitSeconds", () => {
+describe("clockSeconds", () => {
   it("counts whole seconds and never goes negative", () => {
-    expect(waitSeconds(0, 65_400)).toBe(65);
-    expect(waitSeconds(10_000, 0)).toBe(0);
+    expect(clockSeconds(0, 65_400)).toBe(65);
+    expect(clockSeconds(10_000, 0)).toBe(0);
   });
 
   it("moves in 2 s steps below one minute when asked, not above", () => {
-    expect(waitSeconds(0, 43_900, 2)).toBe(42);
-    expect(waitSeconds(0, 42_000, 2)).toBe(42);
-    expect(waitSeconds(0, 61_000, 2)).toBe(61);
+    expect(clockSeconds(0, 43_900, 2)).toBe(42);
+    expect(clockSeconds(0, 42_000, 2)).toBe(42);
+    expect(clockSeconds(0, 61_000, 2)).toBe(61);
   });
 });
 

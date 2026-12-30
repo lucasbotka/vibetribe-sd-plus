@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { sessionView } from "../scripts/samples";
-import { runSeconds } from "../src/clock";
 import { slotTile } from "../src/sessions/fromCore";
 import { renderSession } from "../src/sessions/render";
 
@@ -24,17 +23,26 @@ const svg = (
     { variant },
   );
 const clock = (s: string): string | undefined => /id="vt-clock"[^>]*>([^<]*)</.exec(s)?.[1];
+const run = (ms: number, clockStepS?: 1 | 2) =>
+  slotTile(
+    { ...sessionView, state: "working", workingSince: NOW - ms },
+    { now: NOW, animated: false, breath, ...(clockStepS ? { clockStepS } : {}) },
+  ).run;
 
 describe("running time on a working key", () => {
-  it("moves every 10 s in the first minute, then to the second (shown as minutes)", () => {
-    expect([0, 9_999, 10_000, 59_999, 60_000, 61_500].map((ms) => runSeconds(0, ms))).toEqual([
-      0, 0, 10, 50, 60, 61,
+  it("ticks every second in the first minute like a wait clock, and never goes negative", () => {
+    expect([0, 999, 1_000, 59_999, 60_000, 61_500].map((ms) => run(ms))).toEqual([
+      0, 0, 1, 59, 60, 61,
     ]);
-    expect(runSeconds(5_000, 0)).toBe(0);
+    expect(run(-5_000)).toBe(0);
+  });
+
+  it("moves in 2 s steps below one minute when the budget guard asks, not above", () => {
+    expect([24_000, 25_900, 59_999, 61_000].map((ms) => run(ms, 2))).toEqual([24, 24, 58, 61]);
   });
 
   it.each(["comfortable", "compact"] as const)("%s: shows it in the clock's place", (variant) => {
-    expect(clock(svg(25_000, {}, variant))).toBe("20");
+    expect(clock(svg(25_000, {}, variant))).toBe("25");
     expect(clock(svg(12 * 60_000, {}, variant))).toBe("12");
     expect(clock(svg(65 * 60_000, {}, variant))).toBe("1:05");
   });

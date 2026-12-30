@@ -258,7 +258,12 @@ export class Deck {
     // a breathing home key wants as many frames as a breathing slot key
     const homes = breathingHomes(this.#keys.all(), views, animated);
     const demand = [...shownViews, ...homes];
-    const motion = this.#motion.frame(now, { shown: demand, animated, inboxClock });
+    const motion = this.#motion.frame(now, {
+      shown: demand,
+      animated,
+      inboxClock,
+      jobsReplaceRun: this.#variant === "comfortable",
+    });
     const sessionOn = (keyId: string): string | null | undefined => {
       const index = this.#keys.indexOf(keyId);
       return index >= 0 ? this.#slots.idAt(index) : undefined;

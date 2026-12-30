@@ -61,7 +61,25 @@ describe("Deck working dots", () => {
 });
 
 describe("Deck running time", () => {
-  it("keeps moving while two other keys breathe", () => {
+  const runClock = (svg: string): number =>
+    Number(/id="vt-clock"[^>]*>(\d+)</.exec(svg)?.[1] ?? Number.NaN);
+
+  it("shows every second of a working key's first minute", () => {
+    const { d, svgOf } = deck({ max: 10 });
+    d.update(
+      hubState({ sessions: [session("w", { state: "working", workingSince: T0 })] }),
+      [],
+      T0,
+    );
+    const seen: number[] = [];
+    for (let t = T0; t <= T0 + 7_000; t += 250) {
+      d.tick(t);
+      if (seen.at(-1) !== runClock(svgOf(slot(1)))) seen.push(runClock(svgOf(slot(1))));
+    }
+    expect(seen).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("keeps moving in 2 s steps while two other keys breathe and four turns just started", () => {
     const { d, svgOf } = deck({ max: 10 });
     const working = ["w1", "w2", "w3", "w4"];
     const sessions = [
@@ -70,12 +88,25 @@ describe("Deck running time", () => {
       ...working.map((id) => session(id, { state: "working", workingSince: T0 })),
     ];
     d.update(hubState({ sessions }), [], T0);
-    for (let t = T0; t <= T0 + 29_000; t += 250) d.tick(t);
-    const clocks = [1, 2, 3, 4, 5, 6]
-      .map((i) => svgOf(slot(i)))
-      .filter((svg) => svg.includes("vt-work-tick"))
-      .map((svg) => /id="vt-clock"[^>]*>(\d+)</.exec(svg)?.[1]);
-    expect(clocks).toEqual(["20", "20", "20", "20"]);
+    const shown = new Map<string, number[]>();
+    let behind = 0;
+    for (let t = T0; t <= T0 + 29_000; t += 250) {
+      d.tick(t);
+      for (const id of [1, 2, 3, 4, 5, 6].map(slot)) {
+        const svg = svgOf(id);
+        if (!svg.includes("vt-work-tick")) continue;
+        const s = runClock(svg);
+        behind = Math.max(behind, (t - T0) / 1_000 - s);
+        const steps = shown.get(id) ?? [];
+        if (steps.at(-1) !== s) shown.set(id, [...steps, s]);
+      }
+    }
+    const clocks = [...shown.values()];
+    expect(clocks.flat().every((s) => s % 2 === 0)).toBe(true);
+    // two breathing keys leave one clock image per second for four running times and the inbox
+    // clock: measured 5.75 s
+    expect(behind).toBeLessThan(6);
+    expect(clocks.map((steps) => steps.at(-1))).toEqual([28, 26, 28, 24]);
   });
 });
 
