@@ -20,7 +20,6 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0014](0014-macos-as-a-second-platform.md) | macOS as a second platform: platform seam, host id `mac`, keychain with lock check | accepted |
 | [0015](0015-opencode-sessions-via-a-plugin.md) | opencode sessions through a plugin inside opencode | accepted, partly superseded by 0016 |
 | [0016](0016-agent-as-a-box-around-the-origin.md) | opencode sessions show their origin in a box | accepted |
-| [0017](0017-stream-deck-plus-as-a-second-device.md) | Stream Deck + as a second device, touch strip drawn by `render` | proposed |
 | [0017](0017-claude-exe-from-claude-desktop.md) | `claude.exe` also from Claude Desktop | accepted |
 | [0018](0018-wsl-distribution-recorded-by-setup.md) | Setup records the WSL distribution | accepted |
 | [0019](0019-opencode-web-client-jump.md) | opencode sessions in WSL open in opencode's web client | accepted |
@@ -29,3 +28,4 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0022](0022-remote-seen-survives-restarts.md) | What was seen of remote sessions survives restarts | accepted |
 | [0023](0023-running-time-from-the-turn-start.md) | The running time counts from the start of the turn | accepted |
 | [0024](0024-wsl-posts-through-windows-curl.md) | Hooks in WSL post through Windows' curl.exe | accepted |
+| [0025](0025-stream-deck-plus-as-a-second-device.md) | Stream Deck + as a second device, touch strip drawn by `render` | accepted |

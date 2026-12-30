@@ -87,12 +87,12 @@ The plugin scripts (`plugin:build`, `plugin:pack`, `plugin:deploy`, `plugin:head
 
 ## Stream Deck +
 
-The Stream Deck + has 8 keys, 4 dials and a touch strip of 4 segments, 200 × 100 px each (spec `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md`, ADR 0017). The live key opens the bundled profile `VibeTribe Plus`: Back, Inbox and six slots on the keys; dial 1 free (sessions dial to come), dial 2 Limits (`limits-dial`), dial 3 Extra Usage, dial 4 Status.
+The Stream Deck + has 8 keys, 4 dials and a touch strip of 4 segments, 200 × 100 px each (spec `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md`, ADR 0025). The live key opens the bundled profile `VibeTribe Plus`: Back, Inbox and six slots on the keys; dial 1 empty (the sessions dial of the spec is not built yet), dial 2 Limits (`limits-dial`), dial 3 Extra Usage, dial 4 Status.
 
 - A dial's image goes to its strip segment: `render` draws it (`renderStrip`), the deck sends it through `DialSurface.setStrip`, which the SDK adapter turns into `setFeedback({ canvas })` on the layout `layouts/strip.json` (one pixmap over the whole segment). Strips go through the same frame scheduler as key images (10 per second in total).
 - Pushing a dial or tapping its strip is a short press, holding the dial for 600 ms or a held touch a long one; turning does nothing. Limits reloads, Extra opens the usage page (or sign-in), Status lists all sources for 5 s and opens `/debug` on a long press.
 - Check without the device: `pnpm vitest run packages/render/test/strip.test.ts packages/plugin-code/test/deck-strips.test.ts`, `pnpm tiles:measure` and `pnpm gallery` (look at `out/gallery/strip/*.png`). On the device: build, deploy with consent, restart the app, press the live key.
-- `/debug/keys` lists dials like keys (their `row` is 0, their `column` the dial index), so a dial shows at the place of the key in the top row.
+- `/debug/keys` shows the dials in a row of their own below the keys.
 
 ## On the real machine (consent)
 
@@ -133,7 +133,7 @@ VibeTribe CI has no hub, debug page or headless mode: use its log and `pnpm drif
 
 ## Add a device
 
-Only the Stream Deck MK.2 is supported so far. A model with keys only (XL, Mini, Neo) is a row in a table plus one layout per plugin; nothing in the domains, the deck logic or `render` changes.
+The Stream Deck MK.2 and, for VibeTribe Code, the Stream Deck + are supported. A model with keys only (XL, Mini, Neo) is a row in a table plus one layout per plugin; nothing in the domains, the deck logic or `render` changes.
 
 1. **Device table:** add a row to `DEVICES` in `packages/deck/src/devices.ts` with the SDK's `device.type`, the profile model id (`Device.Model`), columns and rows. Only this table and the layouts may know device types (`test/boundaries.test.ts`).
 2. **Model and page shape:** the `.streamDeckProfile` format is undocumented. Take the model id and the page structure from a profile you export from the real device in the Stream Deck app, not from guesses.
@@ -141,7 +141,7 @@ Only the Stream Deck MK.2 is supported so far. A model with keys only (XL, Mini,
 4. **Tests:** each plugin's `test/layouts.test.ts` checks that every layout fits its device, and its `manifest.test.ts` (Code: `layouts.test.ts`) that the manifest's `Profiles` match the layouts; Code's `bundled-profile.test.ts` runs the profile check on its generated profile, CI's checks the generated layout. Add cases where the new grid differs.
 5. **Device check:** you run it on your device: `pnpm plugin:deploy` and `pnpm plugin:deploy ci`, a full restart of Stream Deck, then both bundled profiles, every key, presses and long presses. Say in the pull request what you checked.
 
-The Stream Deck + (dials and touch strips) needs new input and drawing paths and gets its own spec first.
+A model with dials or a touch strip other than the Stream Deck + needs its own spec first.
 
 ## Contributing
 

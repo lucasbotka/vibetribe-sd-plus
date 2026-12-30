@@ -1,15 +1,16 @@
-# 0017: Stream Deck + as a second device, touch strip drawn by `render`
+# 0025: Stream Deck + as a second device, touch strip drawn by `render`
 
-- Status: proposed (2026-12-17)
+- Status: accepted (2026-12-17); the session browser on dial 1 is not built yet
 
 ## Context
-- The owner of this fork uses a Stream Deck + (8 keys, 4 dials, an 800 × 100 touch strip) and can only test on it. The MK.2 must keep working unchanged.
+- Written by IamYip as 0017 in a fork of version 1.3; carried over to 2.0 with a new number, because 0017 was taken.
+- Its owner uses a Stream Deck + (8 keys, 4 dials, an 800 × 100 touch strip) and can only test on it. The MK.2 must keep working unchanged.
 - Today the plugin only knows keys (`setImage`) and ships one profile for `DeviceType` 0; the live key refuses every other device.
 - Eight keys hold Back, Inbox and six slots only if limits, extra usage and status move somewhere else.
 
 ## Decision
 - Ship a second bundled profile, `profiles/VibeTribe Plus`, for `DeviceType` 7. One table maps device type to profile; no other code asks for the device.
-- Keys: Back, Inbox, six slots. Dials: a session browser (rotate selects, press jumps), limits (5h and week), extra usage, status.
+- Keys: Back, Inbox, six slots. Dials: a session browser (rotate selects, press jumps; not built yet, dial 1 is empty and turning does nothing), limits (5h and week), extra usage, status.
 - Each dial segment is one 200 × 100 pixmap in a custom layout. `render` draws it as SVG, like a key, and the scheduler counts it against the same image budget.
 - `extra` and `status` become `Keypad` and `Encoder` actions; the session browser and the combined limits are new encoder actions.
 

@@ -1,7 +1,7 @@
 # VibeTribe – Stream Deck + als zweites Gerät (Design)
 
-- **Stand:** 2026-12-17, Revision 1, Entwurf zur Freigabe
-- **Bezug:** [Design-Spezifikation v1](2026-10-10-vibetribe-design.md), vor allem §5 (Aufmerksamkeit, Bildbudget), §6 (Aktionen, Belegung, Slots), §7 (Limits), §12 (Kachel-Vertrag); [macOS](2026-12-06-macos-design.md); ADR 0001, 0005, 0017
+- **Stand:** 2026-12-30, Revision 2. Umgesetzt sind Schritte 1–3 aus §9, auf VibeTribe 2.0 übertragen; **offen ist Schritt 4: Regler 1 (Sessions) ist leer, Drehen hat keine Wirkung.** Dateinamen in §5 stammen aus Version 1.3.
+- **Bezug:** [Design-Spezifikation v1](2026-10-10-vibetribe-design.md), vor allem §5 (Aufmerksamkeit, Bildbudget), §6 (Aktionen, Belegung, Slots), §7 (Limits), §12 (Kachel-Vertrag); [macOS](2026-12-06-macos-design.md); ADR 0001, 0005, 0025
 - **Kennzeichnung:** **[Nutzer]** hat der Nutzer entschieden. **[Claude]** hat Claude entschieden; der Builder darf es nur mit Begründung ändern. **[Gerät]** wird am echten Stream Deck + geprüft (§10). Was in §12 steht, ist dem Builder überlassen.
 
 ## 1. Warum

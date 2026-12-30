@@ -1,3 +1,12 @@
+> [!NOTE]
+> **This is a fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe)** (version 2.0) with three additions:
+>
+> - **WSL behind NAT works:** hooks in WSL reach the deck with any network mode, without a setting – sessions there show `Done`.
+> - **Running time:** a working session shows how long it has been running.
+> - **Stream Deck +:** its own profile with limits, extra usage and status on the touch strip and dials (by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus), carried over to 2.0).
+>
+> Why, how, known gaps and how the fork follows the original: **[About this fork](docs/fork.md)**. The Marketplace version is the original and has none of this; the fork is [built from source](docs/development.md#install-from-source). Everything below is the original README, with small corrections where the fork differs.
+
 <p align="center">
   <img src="docs/readme/hero.png" alt="VibeTribe's ready-made profile on a Stream Deck MK.2: Back, inbox, limits, status and one session key in each of the nine states" width="100%">
 </p>
@@ -72,7 +81,7 @@ You don't have to give up a profile for VibeTribe. Drag the action **VibeTribe**
 - **Problems don't hide:** a red frame means the hub has a problem, a thin amber one means stale data.
 - **The whole deck is one press away:** a press opens every session and limit; **Back** returns you to the profile you came from.
 
-The ready-made profile needs 15-key Stream Deck hardware; see [The keys](#the-keys).
+The ready-made profile needs 15-key Stream Deck hardware or a Stream Deck +; see [The keys](#the-keys).
 
 ## The tiles
 
@@ -94,7 +103,7 @@ Every state is **triple-coded** – color, a distinct shape and a word – so it
 | **Idle** | waiting quietly; says **Compact** after Claude compacted the conversation in the background, until your next message | calm |
 | **Offline** | remote session without a signal (90 s) | dashed, removed after 210 s |
 
-The origin is always in the bottom right: `WIN`, `WSL`, `MAC` or `REM`; for an [opencode](#opencode) session it stands in a light box. Waiting time, and how long a working session has been running, reads `42 s`, `3 min`, `1:05 h`, `12 h`.
+The origin is always in the bottom right: `WIN`, `WSL`, `MAC` or `REM`; for an [opencode](#opencode) session it stands in a light box. Waiting time reads `42 s`, `3 min`, `1:05 h`, `12 h`. A working session shows how long it has been running, in steps of 10 s at first; while background jobs run, their number stands there instead.
 
 ## The keys
 

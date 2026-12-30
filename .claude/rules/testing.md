@@ -14,3 +14,4 @@ paths:
 - Tests never call `wsl.exe`, `/usr/bin/security`, `/usr/bin/osascript`, `/usr/bin/open` or `/bin/ps`, and never read the real keychain, `~/.vibetribe` or `~/Library/Application Support/*`: inject the seams (`readSecret`, `isUnlocked`, `startTimes`, `findClaude`). The bundle's smoke test runs with `VIBETRIBE_NO_ACCOUNT=1` and a scratch `HOME`; on a Mac it starts once per `VIBETRIBE_PLATFORM` and checks that no `keychain:` line is logged.
 - New file snapshots (`__snapshots__/*.svg`) are written only with `CI` empty; commit them, and check the diff after `-u`.
 - Quote test filters fully (`pnpm vitest run -t "…"`): an unquoted `>` creates empty files in the repo.
+- A test config never names the real `curl.exe` (`windowsCurl`): it posts to Windows, past the guard for the real ports. Use a stand-in script.

@@ -5,16 +5,16 @@ The details behind the [README](../README.md): every key, opencode, sign-in, set
 ## Requirements
 
 - Windows 10 or later (tested on Windows 11), optionally WSL2 with any distribution, or macOS 13 or later (tested on macOS 26, Apple silicon)
-- Stream Deck app 7.1 or later (tested with 7.6) and a **Stream Deck MK.2**
+- Stream Deck app 7.1 or later (tested with 7.6) and a **Stream Deck MK.2** or **Stream Deck +**
 - Claude Code signed in; on Windows the copy inside Claude Desktop is enough, on a Mac `claude` must be in one of the folders [Sign in](#sign-in) lists. Limits and remote sessions need one sign-in of their own, even if you are signed in to Claude Desktop
 
 Remote sessions from other machines show up through your account's session list. A Mac with its own Stream Deck runs its own VibeTribe; a Windows deck shows that Mac's sessions as `REM`.
 
 ## Keys and layout
 
-VibeTribe Code ships eight actions (category "VibeTribe"). **API Credits** is a plain link key (see the table below). Two ways to use the other seven:
+VibeTribe Code ships nine actions (category "VibeTribe"). **API Credits** is a plain link key (see the table below), **Limits** exists only for [dials](#stream-deck-). Two ways to use the other seven:
 
-**The live key and the ready-made profile (15-key Stream Deck hardware such as the MK.2, not Stream Deck Mobile or the Virtual Stream Deck).** Drag the action **VibeTribe** onto your main screen. It shows the logo's circle live, next to your own keys: the large top dot is the most urgent session waiting for you, in its state color; the other dots are further sessions by priority; a ring is a free place; the number in the center counts the waiting sessions. A red frame means the hub has a problem (a thin amber one: stale data); the status key says which. A press opens the plugin's ready-made profile with only VibeTribe keys, and its top-left **Back** key (a return arrow: up, then left) returns you to the profile you came from:
+**The live key and the ready-made profile (15-key Stream Deck hardware such as the MK.2, or the Stream Deck +; not Stream Deck Mobile or the Virtual Stream Deck).** Drag the action **VibeTribe** onto your main screen. It shows the logo's circle live, next to your own keys: the large top dot is the most urgent session waiting for you, in its state color; the other dots are further sessions by priority; a ring is a free place; the number in the center counts the waiting sessions. A red frame means the hub has a problem (a thin amber one: stale data); the status key says which. A press opens the plugin's ready-made profile with only VibeTribe keys, and its top-left **Back** key (a return arrow: up, then left) returns you to the profile you came from:
 
 ```
 Back    │ Inbox  │ 5h     │ Week   │ Extra
@@ -42,6 +42,19 @@ Page 2  │ Slot 5 │ Slot 6 │ Slot 7 │ Slot 8
 | **Status** | show all sources for 5 s (four on Windows, three on a Mac) | open the debug page |
 | **API Credits** | open `platform.claude.com/dashboard`, where your API credit balance is (no API reports the balance, so the key shows no number) | – |
 
+### Stream Deck +
+
+On a Stream Deck + the live key opens a profile of its own: **Back**, **Inbox** and six slots on the keys, the overview in the touch strip.
+
+| Dial | Strip | Push the dial or tap the strip | Hold (≥ 600 ms) |
+|---|---|---|---|
+| 1 | empty | – | – |
+| 2 **Limits** | 5-hour and weekly limit as bars with pace marker and reset time | refresh both; while it shows `Sign in` or `Login 2d`, [sign in](#sign-in) | sign in while it shows `Sign in` or `Login 2d` |
+| 3 **Extra Usage** | amount against your monthly cap | open `claude.ai/settings/usage`, or [sign in](#sign-in) | sign in while it shows `Sign in` |
+| 4 **Status** | the sources, a problem first | show all sources for 5 s | open the debug page |
+
+Turning a dial does nothing yet.
+
 Slots are stable: a session keeps its slot for as long as it lives. Sessions that need attention push calm ones out of the slots; those that need attention and still have no key are counted on the inbox as `+N`; calm ones without a key are not counted. Add as many slot keys as you like – the plugin uses every one you place.
 
 **Pinned sessions:** with *Prefer pinned sessions* on (click a slot key in the Stream Deck app; the checkbox is in its settings, on by default), sessions pinned in Claude Desktop's sidebar win a slot over unpinned ones in the same state, and alarms push out unpinned sessions first. A running session still beats a pinned one that is idle.
@@ -50,7 +63,7 @@ Slots are stable: a session keeps its slot for as long as it lives. Sessions tha
 
 Your Claude settings stay untouched until you click **Set up**. Setup adds 15 hook events and a statusline passthrough to `~/.claude/settings.json` – with a backup next to it (`settings.json.vibetribe-<time>.bak`), atomically and idempotently; other entries and your own statusline keep working. It also writes the reporter (`reporter.mjs`) and a copy of Stream Deck's Node.js that runs it (`node-<version>.exe`, about 90 MB) to `%USERPROFILE%\.vibetribe` – on a Mac `node-<version>` in `~/.vibetribe` – because Stream Deck's own Node.js moves with every app update. On a Mac, setup refuses a home folder whose path contains `"`, `$`, `` ` `` or `\` and changes nothing. Claude Code sessions report to VibeTribe as soon as they pick up the new settings; restart a session that stays missing.
 
-After a plugin update the status key may show `Setup` again: click **Update**, then **Update in WSL** if you set up WSL too. Everyone sees this once after updating to version 1.3, 1.3.3 or 2.0.
+After a plugin update the status key may show `Setup` again: click **Update**, then **Update in WSL** if you set up WSL too. Everyone sees this once after updating to version 1.3, 1.3.3 or 2.0, and to version 2.0.0.3 or later of [this fork](fork.md).
 
 opencode shows `Not found` if it never ran here.
 

@@ -1,11 +1,12 @@
 # VibeTribe: guide for AI agents
 
-VibeTribe is two Stream Deck MK.2 plugins from one repo, split by job (ADR 0020):
+VibeTribe is two Stream Deck MK.2 plugins from one repo, split by job (ADR 0020). Code also runs on the Stream Deck + (ADR 0025):
 
 - **VibeTribe Code** (`packages/plugin-code`, `dev.h2k.vibetribe`) shows all of a developer's Claude Code and opencode sessions (Windows, WSL, Claude Desktop, Remote Control): who needs attention, since when, and one press opens the session. It also shows the 5-hour and weekly limits and extra usage. opencode sessions come from a plugin that setup puts into opencode (ADR 0015).
 - **VibeTribe CI** (`packages/plugin-ci`, `dev.h2k.vibetribe-ci`) shows what is red or waiting in GitLab pipelines, and one press opens the problem. It runs without the hub.
 
-- Binding specs (German): `docs/superpowers/specs/2026-10-10-vibetribe-design.md` (Code), `docs/superpowers/specs/2026-12-05-gitlab-pipelines-design.md` (CI behaviour), `docs/superpowers/specs/2026-12-18-plugin-split-design.md` (the split)
+- Binding specs (German): `docs/superpowers/specs/2026-10-10-vibetribe-design.md` (Code), `docs/superpowers/specs/2026-12-05-gitlab-pipelines-design.md` (CI behaviour), `docs/superpowers/specs/2026-12-18-plugin-split-design.md` (the split), `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md` (Stream Deck +)
+- What this fork changes and how it follows the original: `docs/fork.md`
 - Decisions: `docs/adr/`
 - All commands and debugging: `docs/development.md`
 - Pitfalls by area: `.claude/rules/` (Claude Code loads each file when you touch matching paths; other agents read the one for their area)
@@ -71,7 +72,7 @@ A review checks in this order and backs every finding with `file:line`:
 1. **Spec:** does the diff meet the requirement, nothing missing, nothing extra?
 2. **Architecture:** rules above kept (core without I/O, dependencies inward, one responsibility, nothing speculative)?
 3. **Tests:** real behaviour? Would the test fail without the line under test? Edge cases covered (clock jumps, duplicates, order, empty or invalid input, boundaries)?
-4. **Tiles:** `pnpm tiles:measure` green, minimum font 18 px, no filters or web fonts or external resources, all text escaped.
+4. **Tiles:** `pnpm tiles:measure` green, minimum font 18 px (touch strips 12 px), no filters or web fonts or external resources, all text escaped.
 5. **Fail-open:** nothing can block or slow Claude Code (reporter always exits 0, no stdout in hooks, short timeouts).
 6. **Contracts:** documented at the code where callers must follow an order or invariant.
 

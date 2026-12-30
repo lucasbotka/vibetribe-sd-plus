@@ -10,6 +10,7 @@
 - Setup in WSL records Windows' `curl.exe` in `~/.vibetribe/config.json` (`windowsCurl`). Hooks, statusline and the opencode plugin in WSL post through it.
 - The request goes to `curl.exe` on stdin, so the token is not in the process list. It starts in its own folder (the session's may be deleted) and without a `WSL_INTEROP` whose terminal is gone.
 - Only when `curl.exe` does not run (interop switched off or broken) the reporter posts directly. After an answer or a timeout it does not try again: the event may have arrived.
+- `curl.exe` gets 300 ms to connect. Windows takes 2 s to refuse a closed port, and `curl.exe` before 8.22 waits for that: with Stream Deck closed, every statusline refresh would take a second.
 - An explicit `hubUrl` is always posted to directly.
 
 ## Alternatives

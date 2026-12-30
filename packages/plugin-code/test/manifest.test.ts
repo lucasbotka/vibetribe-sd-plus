@@ -68,7 +68,7 @@ describe("manifest", () => {
     expect(manifest.Actions).toHaveLength(Object.keys(ACTION_UUIDS).length);
     expect(new Set(manifest.Actions.map((a) => a.UUID)).size).toBe(manifest.Actions.length);
     expect(manifest.Name).toBe("VibeTribe Code");
-    expect(manifest.Version).toBe("2.0.0.3");
+    expect(manifest.Version).toBe("2.0.0.4");
     expect(manifest.Author).toBe("h2k.dev");
     expect(manifest.URL).toBe("https://github.com/h-mergel/vibetribe");
     expect(manifest.SupportURL).toBe("https://github.com/h-mergel/vibetribe/issues");
