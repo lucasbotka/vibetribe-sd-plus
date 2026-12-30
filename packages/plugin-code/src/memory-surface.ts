@@ -1,9 +1,10 @@
-import type { DialSurface } from "@vibetribe/deck";
+import type { ActionSettings, DialSurface } from "@vibetribe/deck";
 
-/** Surface without hardware: remembers the last image per key and strip (headless mode, tests). */
+/** Surface without hardware: remembers the last image per key and strip and the last settings per dial (headless mode, tests). */
 export class MemorySurface implements DialSurface {
   readonly images = new Map<string, string>();
   readonly strips = new Map<string, string>();
+  readonly settings = new Map<string, ActionSettings>();
   readonly urls: string[] = [];
   readonly alerts: string[] = [];
   readonly switches: { keyId: string; device: string; profile: string | undefined }[] = [];
@@ -16,6 +17,10 @@ export class MemorySurface implements DialSurface {
   setStrip(dialId: string, image: string): boolean {
     this.strips.set(dialId, image);
     return true;
+  }
+
+  setSettings(dialId: string, settings: ActionSettings): void {
+    this.settings.set(dialId, settings);
   }
 
   openUrl(url: string): void {

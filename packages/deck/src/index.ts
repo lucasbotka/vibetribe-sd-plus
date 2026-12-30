@@ -8,4 +8,4 @@ export { type PressKind, PressTracker } from "./press";
 export { BREATH_FPS, FRAME_PRIORITY, type FramePriority } from "./scheduler";
 export { createSdkSurface } from "./sdk-surface";
 export type { GlobalSettingsLike } from "./settings";
-export type { DeckSurface, DialSurface } from "./surface";
+export type { ActionSettings, DeckSurface, DialSurface } from "./surface";

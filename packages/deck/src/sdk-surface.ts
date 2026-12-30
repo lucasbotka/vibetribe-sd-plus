@@ -1,5 +1,5 @@
 import { errorName } from "@vibetribe/infra";
-import type { DialSurface } from "./surface";
+import type { ActionSettings, DialSurface } from "./surface";
 
 /** The slice of the Stream Deck SDK the surface uses; the real `streamDeck` satisfies it. */
 export interface SdkLike {
@@ -23,9 +23,10 @@ export interface SdkKey {
 /** A dial (Stream Deck +): its touch strip segment shows the layout's `canvas` pixmap. */
 export interface SdkDial {
   setFeedback(payload: { canvas: string }): Promise<void>;
+  setSettings(settings: ActionSettings): Promise<void>;
 }
 
-/** The only place that talks to the Stream Deck app: images, URLs, profiles. Never throws. */
+/** The only place that talks to the Stream Deck app: images, settings, URLs, profiles. Never throws. */
 export function createSdkSurface(sd: SdkLike, log: (line: string) => void): DialSurface {
   const showAlert = (keyId: string): void => {
     try {
@@ -68,6 +69,20 @@ export function createSdkSurface(sd: SdkLike, log: (line: string) => void): Dial
       } catch (err) {
         log(`setStrip ${dialId} failed: ${errorName(err)}`);
         return false;
+      }
+    },
+    setSettings(dialId, settings) {
+      try {
+        const action = sd.actions.getActionById(dialId);
+        if (!action?.isDial()) {
+          log(`setSettings ${dialId} dropped: dial not visible`);
+          return;
+        }
+        action
+          .setSettings(settings)
+          .catch((err) => log(`setSettings ${dialId} rejected: ${errorName(err)}`));
+      } catch (err) {
+        log(`setSettings ${dialId} failed: ${errorName(err)}`);
       }
     },
     openUrl(url) {

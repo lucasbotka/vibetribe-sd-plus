@@ -7,6 +7,7 @@ interface FakeAction {
   setImage(image: string): Promise<void>;
   setFeedback?(payload: Record<string, string>): Promise<void>;
   showAlert?(): Promise<void>;
+  setSettings?(settings: Record<string, unknown>): Promise<void>;
 }
 
 function setup(o: {
@@ -223,5 +224,52 @@ describe("createSdkSurface", () => {
     const thrown = setup({ getThrows: true });
     expect(thrown.surface.setStrip("d", "img")).toBe(false);
     expect(thrown.lines).toEqual(["setStrip d failed: Error"]);
+  });
+
+  const dialWith = (setSettings: FakeAction["setSettings"]): FakeAction => ({
+    isKey: () => false,
+    isDial: () => true,
+    setImage: async () => {},
+    setSettings,
+  });
+
+  it("writes the settings of a visible dial's action", () => {
+    const written: Record<string, unknown>[] = [];
+    const { surface, lines } = setup({
+      action: dialWith(async (s) => {
+        written.push(s);
+      }),
+    });
+    surface.setSettings("d", { view: 2 });
+    expect(written).toEqual([{ view: 2 }]);
+    expect(lines).toEqual([]);
+  });
+
+  it("settings for a hidden action or a key are dropped with a log line", () => {
+    const hidden = setup({ action: undefined });
+    hidden.surface.setSettings("d", { view: 1 });
+    expect(hidden.lines).toEqual(["setSettings d dropped: dial not visible"]);
+    const setSettings = vi.fn(async () => {});
+    const key = setup({
+      action: { ...dialWith(setSettings), isKey: () => true, isDial: () => false },
+    });
+    key.surface.setSettings("d", { view: 1 });
+    expect(setSettings).not.toHaveBeenCalled();
+    expect(key.lines).toEqual(["setSettings d dropped: dial not visible"]);
+  });
+
+  it("a rejected or throwing settings write is logged, never thrown", async () => {
+    const rejected = setup({ action: dialWith(() => Promise.reject(new Error("nope"))) });
+    rejected.surface.setSettings("d", { view: 1 });
+    await flush();
+    expect(rejected.lines).toEqual(["setSettings d rejected: Error"]);
+    expect(unhandled).toEqual([]);
+    const thrown = setup({
+      action: dialWith(() => {
+        throw new TypeError("sync");
+      }),
+    });
+    expect(() => thrown.surface.setSettings("d", { view: 1 })).not.toThrow();
+    expect(thrown.lines).toEqual(["setSettings d failed: TypeError"]);
   });
 });
