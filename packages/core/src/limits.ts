@@ -1,4 +1,6 @@
-export type WindowId = "five_hour" | "seven_day";
+import { type ForecastView, forecastOf, type SavedTrail, UsageTrail } from "./forecast";
+import { sameReset, WINDOW_MS, type WindowId } from "./window";
+
 export type LimitLevel = "neutral" | "amber" | "red";
 
 export interface WindowInput {
@@ -51,10 +53,6 @@ export interface ExtraView extends ExtraInput {
   receivedAt: number;
 }
 
-export const WINDOW_MS: Record<WindowId, number> = {
-  five_hour: 5 * 3_600_000,
-  seven_day: 7 * 86_400_000,
-};
 /** How long before the login runs out the limit keys start to warn. */
 export const LOGIN_WARN_MS = 3 * 86_400_000;
 
@@ -71,8 +69,6 @@ export function loginLeft(loginExpiresAt: number | null, now: number): number | 
 const WINDOW_STALE_MS = 15 * 60_000;
 const EXTRA_STALE_MS = 10 * 60_000;
 const AHEAD_MARGIN_PCT = 10;
-/** The statusline gives the reset in whole seconds, the endpoint with fractions; windows are hours apart. */
-const SAME_RESET_MS = 60_000;
 
 interface Reading extends WindowInput {
   receivedAt: number;
@@ -87,9 +83,6 @@ export function levelOf(pct: number): LimitLevel {
   if (pct >= 60) return "amber";
   return "neutral";
 }
-
-const sameReset = (a: number | null, b: number | null): boolean =>
-  a === b || (a !== null && b !== null && Math.abs(a - b) <= SAME_RESET_MS);
 
 const sameReading = (a: WindowInput, b: WindowInput | undefined): boolean =>
   b !== undefined && a.usedPct === b.usedPct && sameReset(a.resetsAt, b.resetsAt);
@@ -108,6 +101,7 @@ export class LimitsStore {
   readonly #noWindow = new Map<WindowId, number>();
   /** The last statusline of each session, by session id. */
   readonly #statuslines = new Map<string, StatuslineInput>();
+  readonly #trail = new UsageTrail();
   #extra: (ExtraInput & { receivedAt: number }) | null = null;
   #auth: AuthState = "ok";
   #loginExpiresAt: number | null = null;
@@ -172,6 +166,26 @@ export class LimitsStore {
     };
   }
 
+  /**
+   * Where the speed at the window's last reading leads. It changes only with a reading, never
+   * with `now` alone; null without a reading or a reset time and once the window has ended.
+   */
+  forecast(id: WindowId, now: number): ForecastView | null {
+    const r = this.#windows.get(id);
+    if (!r || r.resetsAt === null || now >= r.resetsAt) return null;
+    return forecastOf(id, { ...r, resetsAt: r.resetsAt }, this.#trail.points(id));
+  }
+
+  /** The trails of both windows as plain data, for saving. */
+  trail(): SavedTrail {
+    return this.#trail.saved();
+  }
+
+  /** Takes a saved trail; call it before the first reading (`UsageTrail.restore`). */
+  restoreTrail(saved: SavedTrail, now: number): void {
+    this.#trail.restore(saved, now);
+  }
+
   /** The windows the endpoint reported as absent; a stale report no longer counts. */
   noWindow(now: number): WindowId[] {
     return [...this.#noWindow].filter(([, at]) => now - at <= WINDOW_STALE_MS).map(([id]) => id);
@@ -219,5 +233,6 @@ export class LimitsStore {
     if (old && old.receivedAt > at) return;
     this.#noWindow.delete(id);
     this.#windows.set(id, { ...input, receivedAt: at, rolledOver });
+    this.#trail.note(id, input, at);
   }
 }

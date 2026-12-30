@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  LimitsStore,
-  LOGIN_WARN_MS,
-  levelOf,
-  loginLeft,
-  WINDOW_MS,
-  type WindowInput,
-} from "../src/limits";
+import { LimitsStore, LOGIN_WARN_MS, levelOf, loginLeft, type WindowInput } from "../src/limits";
+import { WINDOW_MS } from "../src/window";
 
 const H = 3_600_000;
 
