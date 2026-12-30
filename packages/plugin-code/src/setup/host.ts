@@ -60,6 +60,7 @@ export function hostSetup(o: HostSetupOptions): HostSetup {
     reporterSource: o.reporterSource,
     opencodeSource: o.opencodeSource,
     windowsHome: null,
+    windowsCurl: null,
     now: o.now?.() ?? new Date(),
     log: o.log,
     gitBash,

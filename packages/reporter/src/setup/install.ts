@@ -42,6 +42,8 @@ export interface SetupEnv {
   opencodeSource: string;
   /** WSL only: the Windows home as a Linux path, e.g. /mnt/c/Users/<name> */
   windowsHome: string | null;
+  /** WSL only: Windows' curl.exe as a Linux path; null: not found, the hooks post directly */
+  windowsCurl: string | null;
   now: Date;
   randomToken?: () => string;
   log: (line: string) => void;
@@ -223,8 +225,12 @@ export function install(e: SetupEnv): void {
     tokenPath,
     previousStatusline: recorded,
     distro: e.distro,
+    windowsCurl: e.windowsCurl,
   };
   writeJsonAtomic(join(dir, "config.json"), config, 0o600);
+  if (e.platform === "linux" && e.windowsCurl === null) {
+    e.log("Windows' curl.exe not found: the hub is reached only with WSL's mirrored networking");
+  }
 
   if (JSON.stringify(settings) === JSON.stringify(before)) e.log(`${path}: unchanged`);
   else {

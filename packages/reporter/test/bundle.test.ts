@@ -250,6 +250,62 @@ setTimeout(() => process.exit(0), 1500);`,
     },
   );
 
+  describe.runIf(process.platform === "linux")("from WSL through Windows' curl.exe", () => {
+    const stop = JSON.stringify({ session_id: "s", hook_event_name: "Stop", cwd: "/p" });
+
+    /** A home without an explicit hub, whose config names `curl`: a shell script in curl.exe's place. */
+    async function viaCurl(script: string) {
+      let direct = 0;
+      const url = await listen((req, res) => {
+        req.resume();
+        req.on("end", () => {
+          direct++;
+          res.writeHead(202).end();
+        });
+      });
+      const h = home(url);
+      const dir = join(h, ".vibetribe");
+      const curl = join(h, "curl.exe");
+      const sent = join(h, "sent");
+      writeFileSync(curl, `#!/bin/sh\n${script.replaceAll("SENT", `'${sent}'`)}\n`, {
+        mode: 0o755,
+      });
+      writeFileSync(join(dir, "port"), new URL(url).port);
+      writeFileSync(
+        join(dir, "config.json"),
+        JSON.stringify({ tokenPath: join(dir, "token"), windowsCurl: curl }),
+      );
+      const read = () => (existsSync(sent) ? readFileSync(sent, "utf8") : null);
+      return { h, url, sent: read, direct: () => direct };
+    }
+
+    it("hands the event to curl.exe on stdin and posts nothing itself", async () => {
+      const t = await viaCurl('echo "$@" > SENT; cat >> SENT; printf 202');
+      const r = await run("hook", t.h, stop);
+      expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+      const [args, ...config] = (t.sent() ?? "").split("\n");
+      expect(args).toBe("-q -K -"); // the token is not in the process list
+      expect(config).toContain(`url = "${t.url}/v1/event"`);
+      expect(config).toContain('header = "Authorization: Bearer tok"');
+      expect(t.direct()).toBe(0);
+    });
+
+    it("posts directly when curl.exe does not run", DELIVERY, async () => {
+      const t = await viaCurl("exit 126");
+      const r = await run("hook", t.h, stop);
+      expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+      expect(t.direct()).toBe(1);
+    });
+
+    it("stays silent and within the hook's 2 s when curl.exe hangs", async () => {
+      const t = await viaCurl("exec sleep 20");
+      const r = await run("hook", t.h, stop);
+      expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+      expect(r.ms).toBeLessThan(2_500);
+      expect(t.direct()).toBe(0);
+    });
+  });
+
   it.each([
     ["garbage stdin", "{oops"],
     ["empty stdin", ""],

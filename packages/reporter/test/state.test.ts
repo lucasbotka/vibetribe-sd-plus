@@ -21,6 +21,7 @@ function windows(over: Partial<SetupEnv> = {}): SetupEnv {
     reporterSource: SOURCE,
     opencodeSource: "// opencode",
     windowsHome: null,
+    windowsCurl: null,
     now: new Date(Date.UTC(2026, 9, 18, 9, 0, 0)),
     randomToken: () => "b".repeat(64),
     log: () => {},

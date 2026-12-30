@@ -51,3 +51,28 @@ export function detectWindowsHome(deps: { platform: string; env: Env; exec: Exec
     return null;
   }
 }
+
+const CURL_IN_WINDOWS = "Windows/System32/curl.exe";
+
+/**
+ * WSL: Windows' curl.exe (part of Windows 10 1803 and later) as a Linux path; null outside WSL (no
+ * `windowsHome`) or when it is not there. Looks on the drive of the user's folder, then on C:, and
+ * starts no Windows program for it: they need not be on WSL's PATH.
+ */
+export function detectWindowsCurl(deps: {
+  windowsHome: string | null;
+  exists: (path: string) => boolean;
+  exec: Exec;
+}): string | null {
+  if (deps.windowsHome === null) return null;
+  const drive = deps.windowsHome.match(/^(.*)\/Users\/[^/]+\/?$/i)?.[1];
+  if (drive !== undefined && deps.exists(`${drive}/${CURL_IN_WINDOWS}`)) {
+    return `${drive}/${CURL_IN_WINDOWS}`;
+  }
+  try {
+    const onC = deps.exec("wslpath", ["-u", `C:/${CURL_IN_WINDOWS}`]).trim();
+    return onC && deps.exists(onC) ? onC : null;
+  } catch {
+    return null;
+  }
+}

@@ -28,3 +28,4 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0021](0021-status-time-within-one-file.md) | A newer status time in the same session file ends a turn | accepted |
 | [0022](0022-remote-seen-survives-restarts.md) | What was seen of remote sessions survives restarts | accepted |
 | [0023](0023-running-time-from-the-turn-start.md) | The running time counts from the start of the turn | accepted |
+| [0024](0024-wsl-posts-through-windows-curl.md) | Hooks in WSL post through Windows' curl.exe | accepted |

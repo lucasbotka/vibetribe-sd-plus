@@ -208,7 +208,7 @@ The reasons are recorded as [decisions](docs/adr/), for example [why two plugins
 
 **What is written:** only your click in the key settings [changes Claude Code and opencode](#install-from-the-marketplace). On its own, the plugin writes only to its own folders (`%USERPROFILE%\.vibetribe` and `%APPDATA%\vibetribe`; on a Mac `~/.vibetribe` and `~/Library/Application Support/vibetribe`), never to the keychain.
 
-The hub listens on `127.0.0.1` only, rejects browser requests and requires a bearer token for write endpoints (32 random bytes, readable by the owner only). Hooks fail open: they never make Claude Code fail – the reporter gives up after 300 ms (hook timeout 2 s).
+The hub listens on `127.0.0.1` only, rejects browser requests and requires a bearer token for write endpoints (32 random bytes, readable by the owner only). Hooks fail open: they never make Claude Code fail – the reporter gives up after 300 ms, in WSL after 1.5 s (hook timeout 2 s).
 
 What VibeTribe CI requests and stores: [its own page](packages/plugin-ci/README.md#requests-token-and-privacy).
 

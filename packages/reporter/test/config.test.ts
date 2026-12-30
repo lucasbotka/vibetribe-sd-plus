@@ -18,6 +18,7 @@ describe("loadConfig", () => {
       tokenPath: join(home, ".vibetribe", "token"),
       previousStatusline: null,
       distro: null,
+      windowsCurl: null,
     });
   });
 
@@ -26,12 +27,18 @@ describe("loadConfig", () => {
     expect(loaded.distro).toBeNull();
   });
 
+  it.each([42, "", null])("reads %j as no Windows curl", (windowsCurl) => {
+    const loaded = loadConfig(home, files({ [cfgPath]: JSON.stringify({ windowsCurl }) }));
+    expect(loaded.windowsCurl).toBeNull();
+  });
+
   it("reads hubUrl, tokenPath and previous statusline", () => {
     const cfg = {
       hubUrl: "http://127.0.0.1:9",
       tokenPath: "/mnt/c/Users/H/.vibetribe/token",
       previousStatusline: { command: "ccusage", padding: 0 },
       distro: "Ubuntu",
+      windowsCurl: "/mnt/c/Windows/System32/curl.exe",
     };
     expect(loadConfig(home, files({ [cfgPath]: JSON.stringify(cfg) }))).toEqual(cfg);
   });
@@ -75,6 +82,7 @@ describe("loadConfig", () => {
       tokenPath: join(home, ".vibetribe", "token"),
       previousStatusline: null,
       distro: null,
+      windowsCurl: null,
     });
   });
 
@@ -98,6 +106,7 @@ describe("hubUrlOf", () => {
     tokenPath,
     previousStatusline: null,
     distro: null,
+    windowsCurl: null,
   });
 
   it("an explicit hubUrl wins over the port file", () => {

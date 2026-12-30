@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir, hostname } from "node:os";
-import { hubUrlOf, loadConfig, readToken } from "./config";
+import { loadConfig } from "./config";
 import { detectHost } from "./host";
 import { runHook } from "./roles/hook";
 import { type RunPrevious, runStatusline } from "./roles/statusline";
-import { makePost } from "./send";
+import { postFor } from "./windows-post";
 
 /** The bundled opencode plugin (build.mjs). */
 declare const __OPENCODE_SOURCE__: string;
@@ -98,7 +98,9 @@ function parseSetupFlags(flags: string[]): SetupFlags | null {
 /** Loaded on demand: the hook and statusline paths never touch the setup code. */
 async function runSetup(flags: SetupFlags, home: string): Promise<number> {
   const { install, uninstall, SetupError } = await import("./setup/install");
-  const { detectGitBash, detectWindowsHome, execText } = await import("./setup/detect");
+  const { detectGitBash, detectWindowsCurl, detectWindowsHome, execText } = await import(
+    "./setup/detect"
+  );
   const { platform, env } = process;
   const base = {
     home,
@@ -112,10 +114,11 @@ async function runSetup(flags: SetupFlags, home: string): Promise<number> {
     gitBash: () => detectGitBash({ platform, env, exists: existsSync, exec: execText }),
   };
   try {
-    if (flags.uninstall) uninstall({ ...base, windowsHome: null });
+    if (flags.uninstall) uninstall({ ...base, windowsHome: null, windowsCurl: null });
     else {
       const windowsHome = flags.windowsHome ?? detectWindowsHome({ platform, env, exec: execText });
-      install({ ...base, windowsHome });
+      const windowsCurl = detectWindowsCurl({ windowsHome, exists: existsSync, exec: execText });
+      install({ ...base, windowsHome, windowsCurl });
     }
     return 0;
   } catch (err) {
@@ -132,8 +135,8 @@ async function main(argv: string[]): Promise<number> {
   const home = homedir();
   if (role === "hook" || role === "statusline") {
     const config = loadConfig(home);
-    const post = makePost(hubUrlOf(config), readToken(config.tokenPath), HOOK_TIMEOUT_MS);
     const host = detectHost(process.platform, process.env, hostname(), config.distro);
+    const post = postFor(config, host, HOOK_TIMEOUT_MS);
     const stdin = await readStdin();
     if (role === "hook") {
       await runHook({ stdin, env: process.env, host, now: Date.now(), post });

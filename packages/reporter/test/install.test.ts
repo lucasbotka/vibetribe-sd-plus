@@ -26,6 +26,7 @@ function setupEnv(over: Partial<SetupEnv> = {}): SetupEnv & { lines: string[] } 
     opencodeSource: "// opencode",
     distro: null,
     windowsHome: null,
+    windowsCurl: null,
     now: new Date(Date.UTC(2026, 9, 10, 18, 30, 5)),
     randomToken: () => "a".repeat(64),
     log: (l) => lines.push(l),
@@ -70,6 +71,7 @@ describe("install on windows", () => {
       tokenPath: join(dir, "token"),
       previousStatusline: { command: "ccusage" },
       distro: null,
+      windowsCurl: null,
     });
     const s = readJson(settingsPath(e.home));
     expect(s.model).toBe("opus");
@@ -187,6 +189,24 @@ describe("install on wsl", () => {
     const e = setupEnv({ platform: "linux", distro: "Debian", windowsHome: winHome });
     install(e);
     expect(readJson(join(e.home, ".vibetribe", "config.json")).distro).toBe("Debian");
+  });
+
+  it.each([
+    ["/mnt/c/Windows/System32/curl.exe", 0],
+    [null, 1],
+  ])("records Windows' curl.exe (%j) and says when there is none", (windowsCurl, hints) => {
+    const winHome = mkdtempSync(join(tmpdir(), "vt-win-"));
+    mkdirSync(join(winHome, ".vibetribe"));
+    writeFileSync(join(winHome, ".vibetribe", "token"), "wintoken");
+    const e = setupEnv({
+      platform: "linux",
+      distro: "Debian",
+      windowsHome: winHome,
+      windowsCurl,
+    });
+    install(e);
+    expect(readJson(join(e.home, ".vibetribe", "config.json")).windowsCurl).toBe(windowsCurl);
+    expect(e.lines.filter((l) => l.includes("curl.exe"))).toHaveLength(hints);
   });
 
   it("fails clearly when setup has not run on Windows yet, writing nothing", () => {

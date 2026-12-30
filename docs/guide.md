@@ -56,6 +56,8 @@ opencode shows `Not found` if it never ran here.
 
 **WSL.** The WSL section appears once VibeTribe has found your default distribution. Setup there needs Node.js 20 or later on the login `PATH` (`~/.profile`); older `apt` packages (Ubuntu 22.04: 12, 24.04: 18) are too old, and Node.js from nvm or fnm is usually not on that `PATH`. Run this in WSL once: `sudo ln -s "$(readlink -f "$(command -v node)")" /usr/local/bin/node`. After an update of VibeTribe, look at the settings again: WSL has its own button, **Update in WSL**.
 
+Hooks in WSL reach the hub through Windows' own `curl.exe` (Windows 10 version 1803 or later), so WSL's network mode (NAT or mirrored) doesn't matter. WSL must be allowed to start Windows programs, which is its default.
+
 **On a Mac** the limits and remote sessions come from your login keychain. VibeTribe never shows a keychain dialog: while the keychain is locked, the limit keys and remote sessions show `Sign in` until you unlock it. A password prompt you see then comes from Claude Code itself, not from VibeTribe.
 
 ## opencode
@@ -137,6 +139,7 @@ Logs live in `%APPDATA%\vibetribe\logs\`, on a Mac in `~/Library/Application Sup
 | `Login 2d` in amber on 5h and Week | The login runs out in that time | Press the key and sign in again ([Sign in](#sign-in)) |
 | A slot shows `No link` | The session has no deep link (e.g. CLI in a terminal) | Expected – only sessions Claude Desktop or opencode Desktop knows can be opened, and opencode sessions in WSL once the web client's address is set ([opencode](#opencode)). The press still marks the session seen |
 | Sessions from WSL are missing | WSL is not set up, or your sessions run in another distribution | Click **Set up in WSL**; VibeTribe follows your default distribution (`wsl -l -v`, marked `*`), or set `VIBETRIBE_WSL_DISTRO` |
+| Sessions from WSL never show `Done` | Their hooks don't reach the hub: WSL is not updated yet, or it can't start Windows programs | Click **Update in WSL**. Then run `/mnt/c/Windows/System32/curl.exe --version` in WSL; if that fails, look for `enabled=false` under `[interop]` in `/etc/wsl.conf`, then run `wsl --shutdown` in PowerShell (it ends all WSL sessions) |
 | opencode sessions are missing | opencode hasn't loaded VibeTribe's plugin yet, or it is opencode 1 | Set up or update the hooks where opencode runs (for WSL: **Set up in WSL** or **Update in WSL**). Then restart opencode with its background server ([opencode](#opencode)) and send something |
 
 Hold the status key to open the debug page at `http://127.0.0.1:<port>/debug` (the port is in `%USERPROFILE%\.vibetribe\port`, on a Mac `~/.vibetribe/port`, usually `43710`); logs are in `%APPDATA%\vibetribe\logs\`, on a Mac in `~/Library/Application Support/vibetribe/logs/`.

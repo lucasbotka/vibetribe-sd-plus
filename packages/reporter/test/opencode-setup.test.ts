@@ -21,6 +21,7 @@ function env(withOpencode: string | null): SetupEnv {
     reporterSource: "// reporter",
     opencodeSource: PLUGIN,
     windowsHome: null,
+    windowsCurl: null,
     now: new Date(0),
     randomToken: () => "c".repeat(64),
     log: () => {},

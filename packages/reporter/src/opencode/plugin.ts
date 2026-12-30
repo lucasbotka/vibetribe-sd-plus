@@ -1,7 +1,8 @@
 import { homedir, hostname } from "node:os";
-import { hubUrlOf, loadConfig, readToken } from "../config";
+import { loadConfig } from "../config";
 import { detectHost } from "../host";
-import { makePost, type Post } from "../send";
+import type { Post } from "../send";
+import { postFor } from "../windows-post";
 import { createSetup } from "./attach";
 
 const POST_TIMEOUT_MS = 1_000;
@@ -10,7 +11,8 @@ type Setup = ReturnType<typeof createSetup>;
 /** The hub's port and token can change while opencode runs: read for every post, like a hook. */
 const post: Post = (path, body) => {
   const config = loadConfig(homedir());
-  return makePost(hubUrlOf(config), readToken(config.tokenPath), POST_TIMEOUT_MS)(path, body);
+  const host = detectHost(process.platform, process.env, hostname(), config.distro);
+  return postFor(config, host, POST_TIMEOUT_MS)(path, body);
 };
 
 // opencode may evaluate this file once per project; the process keeps one reporter

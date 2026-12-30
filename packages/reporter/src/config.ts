@@ -19,6 +19,8 @@ export interface ReporterConfig {
   previousStatusline: PreviousStatusline | null;
   /** WSL: the distribution setup ran in (`detectHost`); null elsewhere and in older configs */
   distro: string | null;
+  /** WSL: Windows' curl.exe as a Linux path, which posts to the hub; null elsewhere and in older configs */
+  windowsCurl: string | null;
 }
 
 type ReadText = (path: string) => string;
@@ -48,6 +50,7 @@ export function loadConfig(home: string, readText: ReadText = readUtf8): Reporte
     tokenPath: join(vibetribeDir(home), "token"),
     previousStatusline: null,
     distro: null,
+    windowsCurl: null,
   };
   let raw: unknown;
   try {
@@ -68,6 +71,8 @@ export function loadConfig(home: string, readText: ReadText = readUtf8): Reporte
         : defaults.tokenPath,
     previousStatusline: previousOf(raw.previousStatusline),
     distro: typeof raw.distro === "string" && raw.distro.length > 0 ? raw.distro : null,
+    windowsCurl:
+      typeof raw.windowsCurl === "string" && raw.windowsCurl.length > 0 ? raw.windowsCurl : null,
   };
 }
 
