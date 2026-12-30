@@ -8,6 +8,8 @@ import { makePost, type Post } from "./send";
 
 /** Seconds curl.exe may take for one post; it needs a few milliseconds. */
 const CURL_MAX_S = 1;
+/** Windows takes 2 s to refuse a closed port, and curl.exe before 8.22 waits for it: no hub, no wait. */
+const CURL_CONNECT_S = 0.3;
 /** Windows itself does not answer: let go of curl.exe. */
 const KILL_AFTER_MS = 1_500;
 
@@ -22,7 +24,7 @@ export function curlConfig(url: string, token: string | null, body: unknown): st
     ...(token ? [`header = ${quoted(`Authorization: Bearer ${token}`)}`] : []),
     `data-raw = ${quoted(JSON.stringify(body))}`,
     'noproxy = "*"',
-    `connect-timeout = ${CURL_MAX_S}`,
+    `connect-timeout = ${CURL_CONNECT_S}`,
     `max-time = ${CURL_MAX_S}`,
     "silent",
     'output = "NUL"',

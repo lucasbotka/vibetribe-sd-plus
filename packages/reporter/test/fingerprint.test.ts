@@ -9,7 +9,7 @@ import { reporterBuild } from "../build.mjs";
  * "Update" to every user after the plugin update. Change this value only on purpose, and
  * say so in the release notes.
  */
-const REPORTER_SHA256 = "59f609d4dbbcdf7a1fa6805bc1166a0d4f4918956bc6995a8e066959e89e38cc";
+const REPORTER_SHA256 = "7214f5e6bc425e47c0314dfcda4101194720a6cff45dbd14016baf5a68f5a2f5";
 
 describe("reporter bundle", () => {
   it("changes only on purpose: every change asks all users to update their hooks", async () => {

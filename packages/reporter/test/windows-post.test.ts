@@ -1,6 +1,6 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ReporterConfig } from "../src/config";
 import type { HostInfo } from "../src/host";
@@ -34,8 +34,19 @@ describe("curlConfig", () => {
     expect(curlConfig(URL_, null, {})).not.toContain("Authorization");
   });
 
-  it("never goes through a proxy", () => {
-    expect(curlConfig(URL_, "tok", {})).toContain('noproxy = "*"');
+  it("never goes through a proxy, gives up early and prints nothing but the status", () => {
+    const lines = curlConfig(URL_, "tok", {}).split("\n");
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        'header = "Content-Type: application/json"',
+        'noproxy = "*"',
+        "connect-timeout = 0.3",
+        "max-time = 1",
+        "silent",
+        'output = "NUL"',
+        'write-out = "%{http_code}"',
+      ]),
+    );
   });
 });
 
@@ -91,6 +102,20 @@ describe.runIf(process.platform !== "win32")("runCurl", () => {
   it("gives the status curl prints, even when it fails", async () => {
     expect(await runCurl(script("cat > /dev/null; printf 202"), "x")).toBe("202");
     expect(await runCurl(script("printf 000; exit 7"), "x")).toBe("000");
+  });
+
+  it("starts in its own folder and without the socket of a closed terminal", async () => {
+    const file = script('{ pwd; echo "[$WSL_INTEROP]"; } > "$(dirname "$0")/seen"; printf 202');
+    const before = process.env.WSL_INTEROP;
+    process.env.WSL_INTEROP = "/nonexistent/1_interop";
+    try {
+      expect(await runCurl(file, "x")).toBe("202");
+    } finally {
+      if (before === undefined) delete process.env.WSL_INTEROP;
+      else process.env.WSL_INTEROP = before;
+    }
+    const dir = realpathSync(dirname(file));
+    expect(readFileSync(join(dir, "seen"), "utf8")).toBe(`${dir}\n[]\n`);
   });
 
   it("gives null when the program is missing, not runnable or prints something else", async () => {

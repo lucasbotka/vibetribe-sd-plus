@@ -10,7 +10,7 @@ import {
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { opencodePluginSource } from "../build.mjs";
@@ -188,6 +188,25 @@ describe("reporter bundle", () => {
     },
   );
 
+  /** Runs the opencode plugin in a stand-in for opencode's server that reports one started turn. */
+  async function runOpencode(h: string, distro: string): Promise<void> {
+    const dir = mkdtempSync(join(tmpdir(), "vt-ocp-"));
+    writeFileSync(join(dir, "plugin.mjs"), opencodePluginSource);
+    const started = { type: "session.execution.started", data: { sessionID: "ses_1" } };
+    writeFileSync(
+      join(dir, "server.mjs"),
+      `import plugin from "./plugin.mjs";
+async function* subscribe() { yield ${JSON.stringify(started)}; await new Promise(() => {}); }
+const get = async () => ({ id: "ses_1", title: "T", location: { directory: "/w" } });
+plugin.setup({ event: { subscribe }, session: { get } });
+setTimeout(() => process.exit(0), 1500);`,
+    );
+    const env = { ...process.env, HOME: h, WSL_DISTRO_NAME: distro };
+    await new Promise((resolve) =>
+      spawn(process.execPath, [join(dir, "server.mjs")], { env }).on("close", resolve),
+    );
+  }
+
   /** A hub that keeps the bodies, and a home whose config records the distribution Debian. */
   async function recordedDistro(): Promise<{ h: string; bodies: string[] }> {
     const bodies: string[] = [];
@@ -228,21 +247,7 @@ describe("reporter bundle", () => {
     "the opencode plugin reports the recorded distribution without WSL_DISTRO_NAME",
     async () => {
       const { h, bodies } = await recordedDistro();
-      const dir = mkdtempSync(join(tmpdir(), "vt-ocp-"));
-      writeFileSync(join(dir, "plugin.mjs"), opencodePluginSource);
-      const started = { type: "session.execution.started", data: { sessionID: "ses_1" } };
-      writeFileSync(
-        join(dir, "server.mjs"),
-        `import plugin from "./plugin.mjs";
-async function* subscribe() { yield ${JSON.stringify(started)}; await new Promise(() => {}); }
-const get = async () => ({ id: "ses_1", title: "T", location: { directory: "/w" } });
-plugin.setup({ event: { subscribe }, session: { get } });
-setTimeout(() => process.exit(0), 1500);`,
-      );
-      const env = { ...process.env, HOME: h, WSL_DISTRO_NAME: "" };
-      await new Promise((resolve) =>
-        spawn(process.execPath, [join(dir, "server.mjs")], { env }).on("close", resolve),
-      );
+      await runOpencode(h, "");
       expect(JSON.parse(bodies[0] ?? "{}")).toMatchObject({
         kind: "opencode",
         source: { host: "wsl:Debian", os: "wsl", distro: "Debian" },
@@ -290,6 +295,28 @@ setTimeout(() => process.exit(0), 1500);`,
       expect(t.direct()).toBe(0);
     });
 
+    it("the opencode plugin hands its events to curl.exe, too", async () => {
+      const t = await viaCurl("cat >> SENT; printf 202");
+      await runOpencode(t.h, "Ubuntu");
+      expect(t.sent()).toContain(`url = "${t.url}/v1/opencode"`);
+      expect(t.direct()).toBe(0);
+    });
+
+    it("setup records the curl.exe of the Windows it runs on", async () => {
+      const drive = mkdtempSync(join(tmpdir(), "vt-drive-"));
+      const curl = join(drive, "Windows", "System32", "curl.exe");
+      const windowsHome = join(drive, "Users", "Jane Doe");
+      mkdirSync(dirname(curl), { recursive: true });
+      writeFileSync(curl, "");
+      mkdirSync(join(windowsHome, ".vibetribe"), { recursive: true });
+      writeFileSync(join(windowsHome, ".vibetribe", "token"), "tok");
+      const h = mkdtempSync(join(tmpdir(), "vt-setup-home-"));
+      const r = await run("setup", h, "", ["--windows-home", windowsHome]);
+      expect([r.status, r.stderr]).toEqual([0, ""]);
+      const config = JSON.parse(readFileSync(join(h, ".vibetribe", "config.json"), "utf8"));
+      expect(config.windowsCurl).toBe(curl);
+    });
+
     it("posts directly when curl.exe does not run", DELIVERY, async () => {
       const t = await viaCurl("exit 126");
       const r = await run("hook", t.h, stop);
@@ -297,7 +324,7 @@ setTimeout(() => process.exit(0), 1500);`,
       expect(t.direct()).toBe(1);
     });
 
-    it("stays silent and within the hook's 2 s when curl.exe hangs", async () => {
+    it("stays silent and gives up when curl.exe hangs", async () => {
       const t = await viaCurl("exec sleep 20");
       const r = await run("hook", t.h, stop);
       expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
