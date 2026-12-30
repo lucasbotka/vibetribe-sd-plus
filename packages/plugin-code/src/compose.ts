@@ -3,7 +3,6 @@ import type { DialSurface, PressKind } from "@vibetribe/deck";
 import {
   type HubConfig,
   ingressError,
-  type JumpRecord,
   type PollNowResult,
   type RunningHub,
   startHub,
@@ -14,6 +13,7 @@ import { Deck } from "./deck/deck";
 import type { KeyPlacement } from "./deck/keys";
 import type { DeckCommand } from "./deck/press";
 import { InboxOpens } from "./jump/inbox-opens";
+import { JumpLog, LAST_JUMP_CAP } from "./jump/log";
 import type { JumpOpener, JumpResult } from "./jump/opener";
 import { jumpUrlFor } from "./jump/target";
 import { isWebJump, openOpencodeWebPage } from "./opencode-web";
@@ -74,12 +74,6 @@ export const TICK_MS = 250;
  */
 export const REFRESH_MS = 1_000;
 
-/** Jumps kept for the mirror on /debug/keys. */
-export const JUMP_LOG_SIZE = 10;
-
-/** Sessions whose last jump is remembered for an inbox landing; also caps the inbox jumps kept for the focus. */
-export const LAST_JUMP_CAP = 100;
-
 /** The log line for one refresh_usage press: every press shows whether it polled, and why not. */
 export function pollNowLine(r: PollNowResult): string {
   if (r.started) return "refresh_usage: polling";
@@ -105,14 +99,8 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
     platform: o.platform,
     jumpUrl: (v) => jumpUrlFor(v, opencodeWeb),
   });
-  const jumps: JumpRecord[] = [];
-  /** last jump result per session id, so an inbox landing never counts a failed jump as seen */
-  const lastJump = new Map<string, JumpResult | "pending" | "no_target">();
+  const jumps = new JumpLog();
   const inboxOpens = new InboxOpens(LAST_JUMP_CAP);
-  const record = (session: SessionView, url: string | null, result: JumpRecord["result"]) => {
-    jumps.push({ at: now(), session: session.id, title: session.title, url, result });
-    if (jumps.length > JUMP_LOG_SIZE) jumps.splice(0, jumps.length - JUMP_LOG_SIZE);
-  };
   const opener: JumpOpener = o.opener ?? {
     open: async (url) => {
       log(`jump not opened (no opener): ${url}`);
@@ -124,7 +112,7 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
     now: o.hub.now ?? now,
     focus: inboxOpens.filter(o.hub.focus),
     log,
-    mirror: () => ({ ...deck.mirror(now()), jumps: [...jumps] }),
+    mirror: () => ({ ...deck.mirror(now()), jumps: jumps.records() }),
   });
   const { hub } = running;
 
@@ -146,17 +134,10 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
   const off = hub.onChange(refresh);
   refresh();
 
-  // bounded: only the latest sessions matter for a landing 5 s later
-  const setLastJump = (id: string, result: JumpResult | "pending" | "no_target"): void => {
-    lastJump.delete(id);
-    lastJump.set(id, result);
-    if (lastJump.size > LAST_JUMP_CAP) lastJump.delete(lastJump.keys().next().value ?? "");
-  };
-
   /** Spec §9, §4.4 (a): open the link; a jump that did not fail marks a slot's session seen. */
   const jump = async (session: SessionView, url: string, markSeen: boolean): Promise<void> => {
     let result: JumpResult = "failed";
-    setLastJump(session.id, "pending");
+    jumps.setLast(session.id, "pending");
     if (!markSeen && session.hostSessionId !== null) inboxOpens.note(session.hostSessionId, now());
     try {
       if (isWebJump(url))
@@ -166,8 +147,8 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
       log(`jump failed: ${String(err)}`);
     }
     log(`jump to ${session.id}: ${isWebJump(url) ? "opencode web" : url} (${result})`);
-    record(session, url, result);
-    setLastJump(session.id, result);
+    jumps.record(now(), session, url, result);
+    jumps.setLast(session.id, result);
     if (stopped || result === "failed" || !markSeen) return;
     try {
       hub.markSeen(session, now());
@@ -215,12 +196,12 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
         break;
       case "no_target":
         log(`jump: ${cmd.session.id} (${cmd.session.badge}) has no jump target`);
-        record(cmd.session, null, "no_target");
-        setLastJump(cmd.session.id, "no_target");
+        jumps.record(now(), cmd.session, null, "no_target");
+        jumps.setLast(cmd.session.id, "no_target");
         break;
       case "landed": {
         // spec §6.2: seen only after a jump that opened or was logged; pending, failed and no_target never mark
-        const last = lastJump.get(cmd.session.id);
+        const last = jumps.last(cmd.session.id);
         if (last === "opened" || last === "logged") hub.markSeen(cmd.session, now());
         else log(`inbox landed on ${cmd.session.id}; not seen, the jump ${last ?? "did not run"}`);
         break;

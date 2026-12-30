@@ -3,7 +3,6 @@ import {
   InboxCycler,
   type Removal,
   type SessionView,
-  SlotTable,
   waitingInOrder,
 } from "@vibetribe/core";
 import {
@@ -25,6 +24,7 @@ import type { KeyPlacement } from "./keys";
 import { deckMirror } from "./mirror";
 import { Motion } from "./motion";
 import type { DeckCommand } from "./press";
+import { DeckSlots } from "./slots";
 import { type Face, faceOf, renderFace } from "./strips";
 import { breathingHomes, homeKeyPress, inboxView, limitKeyPress } from "./tiles";
 
@@ -44,18 +44,14 @@ export interface DeckOptions {
   jumpUrl?: (v: SessionView) => string | null;
 }
 
-/** Spec §6.3: a slot stays reserved 10 s after /clear or /resume. */
-export const RESERVATION_MS = 10_000;
-
 /**
- * Everything between hub state and key images, without the SDK: slot assignment, which tile goes on
- * which key, breathing frames, the image budget, the press seam and the debug mirror. Time is
- * always a parameter. Slots are stable (spec §6.3; KeyBook, SlotTable): new sessions land only
- * on visible keys, and a session that needs attention takes the visible slot of the calmest one.
+ * Everything between hub state and key images, without the SDK: slot assignment (`DeckSlots`),
+ * which tile goes on which key, breathing frames, the image budget, the press seam and the debug
+ * mirror. Time is always a parameter.
  */
 export class Deck {
   readonly #keys = new KeyBook<KeyPlacement>("slot");
-  readonly #slots = new SlotTable(0);
+  readonly #slots = new DeckSlots(this.#keys);
   readonly #cycler = new InboxCycler();
   readonly #frames: KeyFrames<Face>;
   readonly #tileOptions: { timeZone?: string; platform?: Platform };
@@ -92,7 +88,7 @@ export class Deck {
     if (!this.#keys.add(p, now)) return;
     this.#frames.forget(p.id);
     // keys of a page reappear one by one: no promotion before update or tick (the first would lose its session)
-    this.#sync(now, false);
+    this.#slots.sync(this.#state, now, false);
     // the new key and the inbox (overflow count) are state changes; other keys follow the tick
     this.#render(now);
   }
@@ -107,21 +103,15 @@ export class Deck {
 
   /** New hub state. Removals first (slot release and /clear reservation), then sync, then render. */
   update(state: HubState, removals: Removal[], now: number): void {
-    for (const r of removals) {
-      const reserve =
-        r.reason === "clear" || r.reason === "resume"
-          ? { host: r.key.host, cwd: r.cwd, pid: r.pid, until: now + RESERVATION_MS }
-          : undefined;
-      this.#slots.release(r.id, reserve);
-    }
+    this.#slots.release(removals, now);
     this.#state = state;
-    this.#sync(now, true);
+    this.#slots.sync(state, now, true);
     this.#render(now);
   }
 
   /** Called every 250 ms: breathing frames, clocks, inbox landing, then the budgeted flush. */
   tick(now: number): DeckCommand[] {
-    this.#sync(now, true);
+    this.#slots.sync(this.#state, now, true);
     const out = this.#landing(now);
     this.#render(now);
     this.#frames.flush(now);
@@ -219,21 +209,6 @@ export class Deck {
 
   #view(id: string | null): SessionView | undefined {
     return id === null ? undefined : this.#state?.sessions.find((v) => v.id === id);
-  }
-
-  /** Give back sessions of long-hidden keys, grow the table, fill visible slots, then `promote`. */
-  #sync(now: number, promote: boolean): void {
-    for (const index of this.#keys.releaseHidden(now)) {
-      const id = this.#slots.idAt(index);
-      if (id !== null) this.#slots.release(id);
-    }
-    const n = this.#keys.indexCount;
-    if (n > this.#slots.count) this.#slots.resize(n);
-    if (!this.#state) return;
-    const { sessions, pins } = this.#state;
-    const visible = (i: number) => this.#keys.isVisibleIndex(i);
-    this.#slots.sync(sessions, now, visible);
-    if (promote) this.#slots.promote(sessions, now, visible, pins, this.#keys.settled(now));
   }
 
   /**
