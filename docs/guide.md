@@ -62,7 +62,7 @@ On a Stream Deck + the live key opens a profile of its own: **Back**, **Inbox** 
 | `Used up` | the limit is at 100 % |
 | `24 %/h`, `19 %/day` | the speed: the rise over the last 30 minutes (week: 24 hours) |
 
-A new window shows no forecast in its first 15 minutes. The speed follows your work with a delay of a few minutes, because a new reading arrives about every 5 minutes.
+A new 5-hour window shows no forecast in its first 15 minutes, a new week in its first day. The speed follows your work with a delay of a few minutes, because a new reading arrives about every 5 minutes.
 
 Each dial remembers its view. To see limits and a forecast side by side, drag the action **Limits** onto a second dial and turn it.
 
