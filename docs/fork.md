@@ -5,7 +5,7 @@ A fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe) by Heinric
 The author of the original is welcome to take over any of these changes (same MIT license).
 
 <p align="center">
-  <img src="readme/stream-deck-plus.png" alt="The Stream Deck + profile, drawn with invented sessions: Back, Inbox and six session keys above a touch strip with limits, extra usage and status, and four dials" width="600">
+  <img src="readme/stream-deck-plus.png" alt="The Stream Deck + profile, drawn with invented sessions: Back, Inbox and six session keys above a touch strip with one session, limits, extra usage and status, and four dials" width="600">
 </p>
 
 ## What is different
@@ -14,7 +14,7 @@ The author of the original is welcome to take over any of these changes (same MI
 |---|---|
 | **WSL behind NAT works:** hooks send their events through Windows' `curl.exe`, so sessions in WSL show `Done` | [ADR 0024](adr/0024-wsl-posts-through-windows-curl.md) |
 | **Running time:** a working session shows how long it has been running, counting seconds in its first minute | [ADR 0023](adr/0023-running-time-from-the-turn-start.md), [ADR 0026](adr/0026-running-time-ticks-every-second.md) |
-| **Stream Deck +:** its own profile with limits, extra usage and status on the touch strip; by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus), carried over to 2.0 | [ADR 0025](adr/0025-stream-deck-plus-as-a-second-device.md), [guide](guide.md#stream-deck-) |
+| **Stream Deck +:** its own profile with sessions, limits, extra usage and status on the touch strip; by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus), carried over to 2.0 | [ADR 0025](adr/0025-stream-deck-plus-as-a-second-device.md), [guide](guide.md#stream-deck-) |
 | **Limit forecast:** turning the Limits dial shows when the 5-hour or weekly limit runs out at the current speed, or that it lasts | [ADR 0027](adr/0027-limits-dial-pages-through-views.md), [ADR 0028](adr/0028-limit-forecast-from-the-trail-of-readings.md), [guide](guide.md#stream-deck-) |
 | **Sessions dial:** turning dial 1 goes through all sessions, the most urgent first; a push opens the one shown. Design by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus), built here | [ADR 0029](adr/0029-sessions-dial-returns-to-the-most-urgent.md), [guide](guide.md#stream-deck-) |
 

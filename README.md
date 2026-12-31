@@ -1,5 +1,5 @@
 > [!NOTE]
-> **This is a fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe)** (version 2.0). It adds hooks that work from WSL behind NAT, the running time of working sessions, Stream Deck + support (by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus)) and a limit forecast on its dial.
+> **This is a fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe)** (version 2.0). It adds hooks that work from WSL behind NAT, the running time of working sessions, Stream Deck + support (by [IamYip](https://github.com/IamYip/vibetribe_streamdeckplus)), a limit forecast and a dial that goes through all sessions.
 >
 > Details and installation: **[About this fork](docs/fork.md)**. The Marketplace version is the original, without these additions.
 
