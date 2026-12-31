@@ -41,7 +41,7 @@ const forecast = (over: Partial<ForecastView> = {}): ForecastView => ({
   ratePerHour: 24,
   outAt: null,
   endPct: 66,
-  points: [{ at: T0 - HOUR, usedPct: 18 }],
+  points: [{ at: T0 - HOUR, lastAt: T0 - HOUR, usedPct: 18 }],
   ...over,
 });
 

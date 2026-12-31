@@ -62,7 +62,11 @@ function forecast(label: "5h" | "Week", trail: [number, number][], o: Options = 
     receivedAt,
     rolledOver: false,
   };
-  const points = trail.map(([h, pct]) => ({ at: start + h * H, usedPct: pct }));
+  const points = trail.map(([h, pct]) => ({
+    at: start + h * H,
+    lastAt: start + h * H,
+    usedPct: pct,
+  }));
   return strip(label, w, forecastOf(id, { usedPct, resetsAt, receivedAt }, points), o);
 }
 
@@ -181,14 +185,13 @@ export const FORECAST_SAMPLES: [string, ForecastStrip][] = [
       [96, 41],
     ]),
   ],
-  // the widest speed texts: "100 %/day" and "<1 %/day"
+  // the widest speed texts: "99 %/day" (a week has no speed in its first day) and "<1 %/day"
   [
     "forecast-week-fast",
     forecast("Week", [
-      [2, 10],
-      [5, 22],
-      [9, 40],
-      [12, 50],
+      [30, 0],
+      [40, 38],
+      [54, 99],
     ]),
   ],
   [

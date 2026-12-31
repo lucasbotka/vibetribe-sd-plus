@@ -194,7 +194,7 @@ describe("touch strip images", () => {
       expect(tagOf(renderStrip(sample(name)), "vt-speed")).toMatch(
         /x="182" y="78"[^>]*text-anchor="end"/,
       );
-    expect(textOf(renderStrip(sample("forecast-week-fast")), "vt-speed")).toBe("100 %/day");
+    expect(textOf(renderStrip(sample("forecast-week-fast")), "vt-speed")).toBe("99 %/day");
     expect(textOf(renderStrip(sample("forecast-week-slow")), "vt-speed")).toBe("&lt;1 %/day");
   });
 

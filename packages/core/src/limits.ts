@@ -173,7 +173,7 @@ export class LimitsStore {
   forecast(id: WindowId, now: number): ForecastView | null {
     const r = this.#windows.get(id);
     if (!r || r.resetsAt === null || now >= r.resetsAt) return null;
-    return forecastOf(id, { ...r, resetsAt: r.resetsAt }, this.#trail.points(id));
+    return forecastOf(id, { ...r, resetsAt: r.resetsAt }, this.#trail.points(id, r.resetsAt));
   }
 
   /** The trails of both windows as plain data, for saving. */

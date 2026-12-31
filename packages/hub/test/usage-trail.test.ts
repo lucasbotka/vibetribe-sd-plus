@@ -25,7 +25,12 @@ const statusline = (usedPct: number): StatuslineEnvelope => ({
   sevenDay: null,
 });
 
-const point = (atMin: number, usedPct: number) => ({ at: T0 + atMin * M, usedPct });
+/** a trail point first read at `atMin` and last at `lastMin` */
+const point = (atMin: number, usedPct: number, lastMin = atMin) => ({
+  at: T0 + atMin * M,
+  lastAt: T0 + lastMin * M,
+  usedPct,
+});
 const trail: SavedTrail = { five_hour: { resetsAt: R, points: [point(60, 10), point(90, 20)] } };
 
 /** A hub that keeps its trail in `file`, started at `atMin`. */
@@ -93,8 +98,8 @@ describe("the trail over a restart", () => {
     expect(hub.usageTrail().five_hour?.points).toHaveLength(3);
     usage(hub, 125, 40);
     const f = hub.state(T0 + 125 * M).limits.forecast.fiveHour;
-    expect(f?.points).toEqual([point(60, 10), point(90, 20), point(120, 40)]);
-    expect(f?.ratePerHour).toBeCloseTo(40);
+    expect(f?.points).toEqual([point(60, 10), point(90, 20), point(120, 40, 125)]);
+    expect(f?.ratePerHour).toBeCloseTo(40 - 20 / 3);
   });
 
   it("drops a window that has ended meanwhile and keeps the other", async () => {
@@ -148,8 +153,37 @@ describe("the trail file", () => {
     await settle();
     expect(JSON.parse(file.text ?? "")).toEqual({
       v: 1,
-      windows: { five_hour: { resetsAt: R, points: [{ at: T0 + 60 * M, usedPct: 10 }] } },
+      windows: {
+        five_hour: {
+          resetsAt: R,
+          points: [{ at: T0 + 60 * M, lastAt: T0 + 60 * M, usedPct: 10 }],
+        },
+      },
     });
+  });
+
+  it("is not rewritten for repeats of a reading, only once they are 15 minutes on", async () => {
+    const file = { text: null as string | null };
+    const { hub, writes } = await kept(file);
+    usage(hub, 60, 10);
+    await settle();
+    expect(writes()).toBe(1);
+    for (let second = 1; second <= 60; second++) {
+      hub.ingest(statusline(10), T0 + 60 * M + second * 1_000);
+      await settle();
+    }
+    expect(hub.usageTrail().five_hour?.points).toEqual([point(60, 10, 61)]);
+    expect(writes()).toBe(1);
+    expect(parseUsageTrail(file.text ?? "")?.five_hour?.points).toEqual([point(60, 10)]);
+    hub.ingest(statusline(10), T0 + 75 * M + 20_000);
+    await settle();
+    expect(writes()).toBe(2);
+    expect(parseUsageTrail(file.text ?? "")?.five_hour?.points).toEqual([
+      { at: T0 + 60 * M, lastAt: T0 + 75 * M + 20_000, usedPct: 10 },
+    ]);
+    hub.ingest(statusline(10), T0 + 89 * M);
+    await settle();
+    expect(writes()).toBe(2);
   });
 
   it("is written when the trail changes and not otherwise", async () => {
@@ -179,13 +213,24 @@ describe("the trail file", () => {
   });
 
   it("skips unreadable entries and refuses another form", () => {
-    const good = { at: 1, usedPct: 10 };
+    const good = { at: 1, lastAt: 5, usedPct: 10 };
     const text = JSON.stringify({
       v: 1,
       windows: {
         five_hour: {
           resetsAt: R,
-          points: [good, null, 7, { at: "now", usedPct: 1 }, { at: 2 }, { ...good, title: "x" }],
+          points: [
+            good,
+            null,
+            7,
+            { ...good, at: "now" },
+            { at: 2, lastAt: 2 },
+            { at: 2, usedPct: 10 },
+            { ...good, lastAt: "later" },
+            { ...good, lastAt: null },
+            { ...good, lastAt: 0 },
+            { ...good, title: "x" },
+          ],
         },
         seven_day: { resetsAt: "soon", points: [good] },
         another: { resetsAt: R, points: [good] },

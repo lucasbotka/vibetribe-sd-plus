@@ -7,14 +7,30 @@ export function serializeUsageTrail(trail: SavedTrail): string {
   return JSON.stringify({ v: 1, windows: trail });
 }
 
+/**
+ * Repeats of a reading move a point's last reading up to once a second; the file follows that in
+ * steps of this length. A new point or another reset time is written at once.
+ */
+const TRAIL_SAVE_STEP_MS = 15 * 60_000;
+
+function parsePoint(p: unknown): TrailPoint[] {
+  if (!isObj(p) || !isFiniteNumber(p.at) || !isFiniteNumber(p.usedPct)) return [];
+  if (!isFiniteNumber(p.lastAt) || p.lastAt < p.at) return [];
+  return [{ at: p.at, lastAt: p.lastAt, usedPct: p.usedPct }];
+}
+
 function parseWindow(raw: unknown): WindowTrail | null {
   if (!isObj(raw) || !isFiniteNumber(raw.resetsAt) || !Array.isArray(raw.points)) return null;
-  const points = raw.points.flatMap((p: unknown): TrailPoint[] =>
-    isObj(p) && isFiniteNumber(p.at) && isFiniteNumber(p.usedPct)
-      ? [{ at: p.at, usedPct: p.usedPct }]
-      : [],
-  );
-  return { resetsAt: raw.resetsAt, points };
+  return { resetsAt: raw.resetsAt, points: raw.points.flatMap(parsePoint) };
+}
+
+/** What decides whether the file is written again: the trail with its last readings in steps. */
+function saveKey(trail: SavedTrail): string {
+  const step = (ms: number): number => Math.floor(ms / TRAIL_SAVE_STEP_MS) * TRAIL_SAVE_STEP_MS;
+  const coarse: SavedTrail = {};
+  for (const [id, t] of Object.entries(trail) as [keyof SavedTrail, WindowTrail][])
+    coarse[id] = { ...t, points: t.points.map((p) => ({ ...p, lastAt: step(p.lastAt) })) };
+  return serializeUsageTrail(coarse);
 }
 
 /** Untrusted file content; null when it is no readable version-1 file. Bad entries are skipped. */
@@ -45,8 +61,8 @@ export function keepUsageTrail(o: KeepOptions): Promise<void> {
       return trail && o.now();
     },
     current: () => {
-      const text = serializeUsageTrail(o.hub.usageTrail());
-      return { key: text, text: () => text };
+      const trail = o.hub.usageTrail();
+      return { key: saveKey(trail), text: () => serializeUsageTrail(trail) };
     },
   });
 }

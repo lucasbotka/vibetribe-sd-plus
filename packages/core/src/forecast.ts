@@ -1,12 +1,16 @@
 import { sameReset, WINDOW_MS, type WindowId } from "./window";
 
+/** One percentage of a window and the time over which it was read. */
 export interface TrailPoint {
-  /** ms epoch */
+  /** when the percentage was first read, ms epoch */
   at: number;
+  /** when it was last read, never before `at` */
+  lastAt: number;
+  /** whole percent, 0 to 100 */
   usedPct: number;
 }
 
-/** The readings of one window at which the percentage changed, oldest first. */
+/** The percentages read in one window, oldest first; no point begins before the one ahead of it ends. */
 export interface WindowTrail {
   /** the reset time the points belong to, ms epoch */
   resetsAt: number;
@@ -21,21 +25,24 @@ export const FORECAST_SPAN_MS: Record<WindowId, number> = {
   five_hour: 30 * 60_000,
   seven_day: 86_400_000,
 };
-/** A window this young has no speed yet, unless an older trail gives one. */
-export const FORECAST_MIN_AGE_MS = 15 * 60_000;
-/** Whole percentages give about 100 points per window; the bound holds if a source ever sends fractions. */
+/** A window younger than this has no speed: part of a first working day is no daily one. */
+export const FORECAST_MIN_AGE_MS: Record<WindowId, number> = {
+  five_hour: 15 * 60_000,
+  seven_day: 86_400_000,
+};
+/** Whole percentages give about 100 points per window; the bound holds if the use ever goes up and down. */
 export const MAX_TRAIL_POINTS = 500;
 
 export interface ForecastView {
   /** time of the reading the forecast is computed from, ms epoch */
   asOf: number;
-  /** percent of the limit per hour, never negative; null: no speed yet (FORECAST_MIN_AGE_MS) */
+  /** percent of the limit per hour, never negative; null: the window is younger than FORECAST_MIN_AGE_MS */
   ratePerHour: number | null;
   /** when the limit is used up, if that is before the reset (`asOf` at 100 %); null: it lasts, or no speed yet */
   outAt: number | null;
   /** projected use at the reset, 0 to 100 (100 whenever `outAt` is set); null: no speed yet */
   endPct: number | null;
-  /** the trail of this window up to `asOf`, oldest first */
+  /** the trail of this window up to `asOf`, oldest first; no point is read later than `asOf` */
   points: TrailPoint[];
 }
 
@@ -46,42 +53,50 @@ const copy = (points: TrailPoint[]): TrailPoint[] => points.map((p) => ({ ...p }
 function validPoints(points: TrailPoint[]): TrailPoint[] {
   const out: TrailPoint[] = [];
   let last = Number.NEGATIVE_INFINITY;
-  for (const { at, usedPct } of points) {
-    if (!Number.isFinite(at) || at < last) continue;
+  for (const { at, lastAt, usedPct } of points) {
+    if (!Number.isFinite(at) || !Number.isFinite(lastAt) || at < last || lastAt < at) continue;
     if (!Number.isFinite(usedPct) || usedPct < 0 || usedPct > 100) continue;
-    out.push({ at, usedPct });
-    last = at;
+    out.push({ at, lastAt, usedPct });
+    last = lastAt;
   }
   return out.slice(-MAX_TRAIL_POINTS);
 }
 
-/** Per window, the readings at which the percentage changed since the window began. */
+/** Per window, the percentages read since the window began, each with its first and last reading. */
 export class UsageTrail {
   readonly #windows = new Map<WindowId, WindowTrail>();
 
   /**
-   * One accepted reading. Another reset time starts a new trail, none ends it; an unchanged
-   * percentage and a reading older than the last point add nothing.
+   * One accepted reading. A later reset time starts a new trail, none ends it, and an earlier one
+   * (a stale cache) changes nothing. The same whole percent as the last point moves that point's
+   * last reading; a reading older than it adds nothing.
    */
   note(id: WindowId, input: { usedPct: number; resetsAt: number | null }, at: number): void {
     if (input.resetsAt === null) {
       this.#windows.delete(id);
       return;
     }
-    const point = { at, usedPct: clampPct(input.usedPct) };
+    const point = { at, lastAt: at, usedPct: Math.round(clampPct(input.usedPct)) };
     const trail = this.#windows.get(id);
     if (!trail || !sameReset(trail.resetsAt, input.resetsAt)) {
-      this.#windows.set(id, { resetsAt: input.resetsAt, points: [point] });
+      if (!trail || input.resetsAt > trail.resetsAt)
+        this.#windows.set(id, { resetsAt: input.resetsAt, points: [point] });
       return;
     }
     const last = trail.points.at(-1);
-    if (last && (at < last.at || last.usedPct === point.usedPct)) return;
+    if (last && at < last.lastAt) return;
+    if (last?.usedPct === point.usedPct) {
+      last.lastAt = at;
+      return;
+    }
     trail.points.push(point);
     if (trail.points.length > MAX_TRAIL_POINTS) trail.points.shift();
   }
 
-  points(id: WindowId): TrailPoint[] {
-    return copy(this.#windows.get(id)?.points ?? []);
+  /** The points of the window that resets at `resetsAt`; none while the trail is of another window. */
+  points(id: WindowId, resetsAt: number): TrailPoint[] {
+    const trail = this.#windows.get(id);
+    return trail && sameReset(trail.resetsAt, resetsAt) ? copy(trail.points) : [];
   }
 
   saved(): SavedTrail {
@@ -92,8 +107,8 @@ export class UsageTrail {
 
   /**
    * Replaces the trails by saved ones; call it before the first reading. A window whose reset
-   * time is not after `now` is dropped, and so is a point that is not finite, goes back in time
-   * or lies outside 0 to 100.
+   * time is not after `now` is dropped, and so is a point that is not finite, ends before it
+   * begins, begins before the one ahead of it ends or lies outside 0 to 100.
    */
   restore(saved: SavedTrail, now: number): void {
     this.#windows.clear();
@@ -103,6 +118,19 @@ export class UsageTrail {
       this.#windows.set(id, { resetsAt: t.resetsAt, points: validPoints(t.points) });
     }
   }
+}
+
+/**
+ * The use at `t` as the trail tells it: a point's percentage from its first to its last reading
+ * and after the newest point, an even rise between two points. Null before the first point.
+ */
+function useAt(points: TrailPoint[], t: number): number | null {
+  const i = points.findLastIndex((p) => p.at <= t);
+  const p = points[i];
+  if (!p) return null;
+  const next = points[i + 1];
+  if (!next || t <= p.lastAt) return p.usedPct;
+  return p.usedPct + ((next.usedPct - p.usedPct) * (t - p.lastAt)) / (next.at - p.lastAt);
 }
 
 /**
@@ -116,13 +144,16 @@ export function forecastOf(
 ): ForecastView {
   const { resetsAt, receivedAt: asOf } = reading;
   const used = clampPct(reading.usedPct);
-  const points = trail.filter((p) => p.at <= asOf);
+  const points = trail
+    .filter((p) => p.at <= asOf)
+    .map((p) => ({ ...p, lastAt: Math.min(p.lastAt, asOf) }));
   const span = FORECAST_SPAN_MS[id];
-  const base = points.findLast((p) => p.at <= asOf - span);
   const age = asOf - (resetsAt - WINDOW_MS[id]);
   let speed: number | null = null;
-  if (base) speed = Math.max(0, (used - base.usedPct) / span);
-  else if (age >= FORECAST_MIN_AGE_MS) speed = used / age;
+  if (age >= FORECAST_MIN_AGE_MS[id]) {
+    const base = useAt(points, asOf - span);
+    speed = base === null ? used / age : Math.max(0, (used - base) / span);
+  }
   const ratePerHour = speed === null ? null : speed * 3_600_000;
 
   if (used >= 100) return { asOf, ratePerHour, outAt: asOf, endPct: 100, points };

@@ -36,9 +36,9 @@ const view = (over: Partial<ForecastView> = {}): ForecastView => ({
   outAt: NOW + 1.75 * H,
   endPct: 100,
   points: [
-    { at: NOW - 2 * H, usedPct: 10 },
-    { at: NOW - H, usedPct: 34 },
-    { at: NOW - 0.25 * H, usedPct: 58 },
+    { at: NOW - 2 * H, lastAt: NOW - 2 * H, usedPct: 10 },
+    { at: NOW - H, lastAt: NOW - H, usedPct: 34 },
+    { at: NOW - 0.25 * H, lastAt: NOW - 0.25 * H, usedPct: 58 },
   ],
   ...over,
 });
@@ -100,7 +100,7 @@ describe("forecastStrip", () => {
     const m = strip(
       "5h",
       fiveHour({ usedPct: 100, level: "red" }),
-      view({ outAt: NOW, points: [{ at: NOW - H, usedPct: 100 }] }),
+      view({ outAt: NOW, points: [{ at: NOW - H, lastAt: NOW - H, usedPct: 100 }] }),
     );
     expect(m.statement).toBe("Used up");
     expect(m.end).toBeNull();
@@ -113,7 +113,12 @@ describe("forecastStrip", () => {
     const m = strip(
       "5h",
       fiveHour({ usedPct: 4, resetsAt: NOW + 4.9 * H }),
-      view({ ratePerHour: null, outAt: null, endPct: null, points: [{ at: NOW, usedPct: 4 }] }),
+      view({
+        ratePerHour: null,
+        outAt: null,
+        endPct: null,
+        points: [{ at: NOW, lastAt: NOW, usedPct: 4 }],
+      }),
     );
     expect(m).toMatchObject({ statement: null, speed: null, end: null, outFrom: null, note: null });
     expect(m.curve).toEqual([
@@ -162,9 +167,9 @@ describe("forecastStrip", () => {
       fiveHour(),
       lasting({
         points: [
-          { at: NOW - 3 * H, usedPct: -5 },
-          { at: NOW - 2 * H, usedPct: 130 },
-          { at: NOW, usedPct: 58 },
+          { at: NOW - 3 * H, lastAt: NOW - 3 * H, usedPct: -5 },
+          { at: NOW - 2 * H, lastAt: NOW - 2 * H, usedPct: 130 },
+          { at: NOW, lastAt: NOW, usedPct: 58 },
         ],
         endPct: 140,
       }),
