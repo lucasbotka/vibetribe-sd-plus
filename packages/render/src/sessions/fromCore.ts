@@ -8,6 +8,7 @@ import {
   type InboxSummary,
   isWaitingState,
   levelOf,
+  type SelectedSession,
   type SessionView,
   type WindowView,
   waitingInOrder,
@@ -15,7 +16,15 @@ import {
 import { clockSeconds } from "../clock";
 import { formatClock } from "../format";
 import { formatDuration, formatLeft, formatMoney } from "./format";
-import type { ExtraTile, HomeTile, InboxTile, KeyFlash, LimitTile, SlotTile } from "./model";
+import type {
+  ExtraTile,
+  HomeTile,
+  InboxTile,
+  KeyFlash,
+  LimitTile,
+  SessionsStrip,
+  SlotTile,
+} from "./model";
 import { tileTitle } from "./title";
 
 export interface ClockContext {
@@ -106,6 +115,24 @@ export function slotTile(v: SessionView, ctx: SlotContext): SlotTile {
     ...(ctx.flash ? { flash: ctx.flash } : {}),
     ...(v.compacted && v.state === "idle" ? { compacted: true } : {}),
   };
+}
+
+/**
+ * The session a sessions dial shows, from the model of its slot key. The strip never breathes, so
+ * its clock runs on `now`. Null: there are no sessions.
+ */
+export function sessionsStrip(
+  current: SelectedSession | null,
+  ctx: ClockContext & { flash?: KeyFlash | null },
+): SessionsStrip {
+  if (!current) return { kind: "sessions", shown: null };
+  const still: Breath = () => ({ level: 1, clockAt: ctx.now });
+  const { detail, level, tick, ...session } = slotTile(current.session, {
+    ...ctx,
+    animated: false,
+    breath: still,
+  });
+  return { kind: "sessions", shown: { session, index: current.index, total: current.total } };
 }
 
 export interface InboxContext extends ClockContext {

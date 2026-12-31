@@ -10,7 +10,7 @@ const sizes = (svg: string): number[] =>
 describe("touch strip images", () => {
   it("has a sample for every strip kind", () => {
     const kinds = new Set(STRIP_SAMPLES.map(([, s]) => s.kind));
-    expect(kinds).toEqual(new Set(["limits", "forecast", "extra", "status"]));
+    expect(kinds).toEqual(new Set(["sessions", "limits", "forecast", "extra", "status"]));
   });
 
   for (const [name, strip] of STRIP_SAMPLES) {

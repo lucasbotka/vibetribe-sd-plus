@@ -1,4 +1,4 @@
-import { type FrameKind, frame } from "../frame";
+import { type FrameKind, frame, tint } from "../frame";
 import { fit, textWidth, type Weight } from "../metrics";
 import { type Anchor, svgDoc, text as svgText } from "../svg";
 import { STROKE } from "../theme";
@@ -35,6 +35,10 @@ export const stripDoc = (body: string): string => svgDoc(body, STRIP.width, STRI
 /** `vt-frame` around the segment, its outer edge 2 px inside so neighbouring frames stay apart. */
 export const stripFrame = (kind: FrameKind, color: string): string =>
   frame(kind, color, STROKE.frameThickCalm, 1, STRIP.width, STRIP.height);
+
+/** `vt-tint` inside the thick frame of the segment. */
+export const stripTint = (color: string): string =>
+  tint("comfortable", color, 1, STRIP.width, STRIP.height);
 
 /**
  * The first of `sizes` (largest first) at which `s` fits `maxW`; at the last size the text is

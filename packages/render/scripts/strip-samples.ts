@@ -2,9 +2,10 @@ import type { ExtraView, WindowView } from "@vibetribe/core";
 import { extraTile, limitTile } from "../src/sessions/fromCore";
 import type { LimitsStrip, StatusRow, StripTile } from "../src/sessions/model";
 import { FORECAST_SAMPLES } from "./forecast-samples";
+import { SESSION_SAMPLES } from "./session-samples";
 
 /**
- * Touch strip samples as the deck builds them (limits, forecast and extra from core views), one
+ * Touch strip samples as the deck builds them (all but status from core views), one
  * per state plus the widest realistic texts. Snapshots, measurement and gallery share this list.
  */
 
@@ -82,6 +83,7 @@ const MAC_ROWS: StatusRow[] = [
 ];
 
 export const STRIP_SAMPLES: [string, StripTile][] = [
+  ...SESSION_SAMPLES,
   ["limits", limits(fiveHour(), week())],
   [
     "limits-amber-ahead",

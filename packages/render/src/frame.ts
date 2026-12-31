@@ -37,10 +37,17 @@ export function frame(
   return `${rect} stroke-dasharray="6 6"/>`;
 }
 
-/** `vt-tint`: the accent behind an urgent key inside the variant's thick frame, at `TINT * level`. */
-export function tint(variant: Variant, color: string, level: number): string {
-  const opacity = n(TINT * level);
-  return variant === "compact"
-    ? `<rect id="vt-tint" x="9" y="9" width="126" height="126" rx="10" fill="${color}" fill-opacity="${opacity}"/>`
-    : `<rect id="vt-tint" x="6" y="6" width="132" height="132" rx="12" fill="${color}" fill-opacity="${opacity}"/>`;
+/**
+ * `vt-tint`: the accent behind an urgent key inside the variant's thick frame, at `TINT * level`;
+ * sizes as in `frame`.
+ */
+export function tint(
+  variant: Variant,
+  color: string,
+  level: number,
+  width = 144,
+  height = 144,
+): string {
+  const [at, rx] = variant === "compact" ? [9, 10] : [6, 12];
+  return `<rect id="vt-tint" x="${at}" y="${at}" width="${width - 2 * at}" height="${height - 2 * at}" rx="${rx}" fill="${color}" fill-opacity="${n(TINT * level)}"/>`;
 }

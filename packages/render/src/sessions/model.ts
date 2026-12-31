@@ -198,8 +198,23 @@ export interface ForecastStrip {
   outFrom: number | null;
 }
 
+/** One session as a slot key has it, without what a strip never shows: details and motion. */
+export type StripSession = Omit<SlotTile, "detail" | "level" | "tick">;
+
+/** The sessions dial's touch strip: one session and its place in the list of all. */
+export interface SessionsStrip {
+  kind: "sessions";
+  /** null: there are no sessions */
+  shown: {
+    session: StripSession;
+    /** 1-based */
+    index: number;
+    total: number;
+  } | null;
+}
+
 /**
- * What one 200 x 100 touch strip segment above a dial shows: the limits pair, one window's
- * forecast, or the model of the extra or status key.
+ * What one 200 x 100 touch strip segment above a dial shows: a session, the limits pair, one
+ * window's forecast, or the model of the extra or status key.
  */
-export type StripTile = LimitsStrip | ForecastStrip | ExtraTile | StatusTile;
+export type StripTile = SessionsStrip | LimitsStrip | ForecastStrip | ExtraTile | StatusTile;

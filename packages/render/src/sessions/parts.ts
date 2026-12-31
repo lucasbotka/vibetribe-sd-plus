@@ -85,22 +85,24 @@ const CHIP_PAD = 3;
 export const clockOf = (m: SlotTile): number | null =>
   isWaitingState(m.state) ? (m.wait ?? null) : m.state === "working" ? (m.run ?? null) : null;
 
-/** Width of the origin badge, with the box of an opencode session. */
-export const originWidth = (m: SlotTile): number =>
-  textWidth(m.badge, S.meta, 700) + (m.agent === "opencode" ? 2 * CHIP_PAD : 0);
+/** Width of the origin badge at a font size, with the box of an opencode session. */
+export const originWidth = (m: SlotTile, size: number = S.meta): number =>
+  textWidth(m.badge, size, 700) + (m.agent === "opencode" ? 2 * CHIP_PAD : 0);
 
 /**
  * Origin badge on the baseline `y`, its text ending at `right`: muted text for Claude, dark text
  * on a box that reaches 3 px further for opencode.
  */
-export function origin(m: SlotTile, right: number, y: number): string {
+export function origin(m: SlotTile, right: number, y: number, size: number = S.meta): string {
   const label = (fill: string): string =>
-    text("vt-badge", right, y, m.badge, S.meta, 700, fill, "end");
+    text("vt-badge", right, y, m.badge, size, 700, fill, "end");
   if (m.agent !== "opencode") return label(C.muted);
-  const width = originWidth(m);
+  const width = originWidth(m, size);
+  // the key's box around 18 px text: 21 px high, 16 of them above the baseline
+  const boxed = (px: number): number => Math.ceil((px * size) / S.meta);
   const fill = m.state === "no_signal" ? C.faint : C.muted;
   return (
-    `<rect id="vt-chip" x="${n(right + CHIP_PAD - width)}" y="${y - 16}" width="${n(width)}" height="21" rx="4" fill="${fill}"/>` +
+    `<rect id="vt-chip" x="${n(right + CHIP_PAD - width)}" y="${y - boxed(16)}" width="${n(width)}" height="${boxed(21)}" rx="4" fill="${fill}"/>` +
     label(C.ground)
   );
 }
