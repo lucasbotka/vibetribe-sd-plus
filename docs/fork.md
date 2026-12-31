@@ -5,7 +5,7 @@ A fork of [h-mergel/vibetribe](https://github.com/h-mergel/vibetribe) by Heinric
 The author of the original is welcome to take over any of these changes (same MIT license).
 
 <p align="center">
-  <img src="readme/stream-deck-plus.png" alt="The Stream Deck + profile, drawn with invented sessions: Back, Inbox and six session keys above a touch strip with one session, limits, extra usage and status, and four dials" width="600">
+  <img src="readme/dials.gif" alt="Animated Stream Deck + with invented sessions: turning dial 1 goes through the sessions on the touch strip and a push opens one, turning dial 2 shows the forecast for the 5-hour and the weekly limit" width="760">
 </p>
 
 ## What is different

@@ -82,6 +82,7 @@ VibeTribe CI needs only steps 1, 3 and 4. If a VibeTribe older than 2.0 is insta
 | `pnpm plugin:build ci` | Bundles VibeTribe CI to `packages/plugin-ci/dev.h2k.vibetribe-ci.sdPlugin/bin/plugin.js` and generates its bundled profile `profiles/VibeTribe CI.streamDeckProfile` |
 | `pnpm plugin:pack` | Builds, runs `streamdeck validate`, packs to `dist/dev.h2k.vibetribe/dev.h2k.vibetribe.streamDeckPlugin` and writes Maker Console media to `dist/dev.h2k.vibetribe/marketplace/`; with DejaVu Sans installed it also refreshes `docs/readme/setup.png`. The thumbnail and `gallery-1-deck` need the official MK.2 image (`VIBETRIBE_DEVICE_IMAGE`, default `assets-local/mk2-front.png`); without it the command still packs and names what it skipped |
 | `pnpm plugin:pack ci` | Builds VibeTribe CI, validates and packs it to `dist/dev.h2k.vibetribe-ci/`; Code's output stays |
+| `pnpm readme:dials` | Redraws the animation of the dials `docs/readme/dials.gif` from the real deck code; needs `ffmpeg` and DejaVu Sans. Run it after a change to a tile or strip it shows |
 
 The plugin scripts (`plugin:build`, `plugin:pack`, `plugin:deploy`, `plugin:headless`, `deck:render`, `drift`) take `code` (the default) or `ci` as their first argument (`scripts/plugin.mjs`); `plugin:headless` and `deck:render` exist for Code only and say `not available for ci`. `scripts/pack.sh` and `scripts/deploy.sh` take `<plugin-dir> <uuid>`; each plugin packs in its own `dist/stage/<uuid>` and `dist/<uuid>`.
 

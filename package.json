@@ -22,6 +22,7 @@
     "plugin:headless": "node scripts/plugin.mjs plugin:headless",
     "deck:render": "node scripts/plugin.mjs deck:render",
     "drift": "node scripts/plugin.mjs drift",
+    "readme:dials": "tsx packages/plugin-code/scripts/readme-dials.ts",
     "e2e:live": "tsx packages/plugin-code/scripts/e2e-live.ts"
   },
   "devDependencies": {
