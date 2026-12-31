@@ -15,15 +15,14 @@ import {
 import type { DeckMirror, HubState } from "@vibetribe/hub";
 import type { Platform } from "@vibetribe/infra";
 import { DEFAULT_VARIANT, type Variant } from "@vibetribe/render";
-import type { KeyFlash } from "@vibetribe/render/sessions";
 import { jumpUrlFor } from "../jump/target";
-import { isWebJump } from "../opencode-web";
-import { FLASH_MS, PressFeedback, STATUS_EXPANDED_MS } from "./feedback";
+import { PressFeedback, STATUS_EXPANDED_MS } from "./feedback";
 import { contentSignature, framePriority } from "./frame";
 import type { KeyPlacement } from "./keys";
 import { deckMirror } from "./mirror";
 import { Motion } from "./motion";
 import type { DeckCommand } from "./press";
+import { SessionPress } from "./session-press";
 import { DeckSlots } from "./slots";
 import { type Face, faceOf, renderFace } from "./strips";
 import { breathingHomes, homeKeyPress, inboxView, limitKeyPress } from "./tiles";
@@ -60,12 +59,12 @@ export class Deck {
   readonly #views = new DialViews();
   readonly #motion: Motion;
   readonly #variant: Variant;
-  readonly #jumpUrl: (v: SessionView) => string | null;
+  readonly #sessionPress: SessionPress;
   #state: HubState | null = null;
 
   constructor(o: DeckOptions) {
     this.#tileOptions = { timeZone: o.timeZone, platform: o.platform };
-    this.#jumpUrl = o.jumpUrl ?? ((v) => jumpUrlFor(v));
+    this.#sessionPress = new SessionPress(this.#feedback, o.jumpUrl ?? ((v) => jumpUrlFor(v)));
     this.#variant = o.variant ?? DEFAULT_VARIANT;
     const max = o.maxFramesPerSecond ?? DEFAULT_MAX_FRAMES;
     this.#motion = new Motion(max);
@@ -133,16 +132,7 @@ export class Deck {
         // the session the key showed in its last accepted image, not the slot table: a promotion
         // can swap the slot between two frames, and a press must act on what the user saw
         const view = this.#view(this.#frames.subjectOf(id));
-        if (!view) break;
-        if (kind === "long") out.push({ type: "seen", session: view });
-        else {
-          const cmd = this.#jump(id, view, true, now);
-          // a slot press without a link still means the user looked (spec §4.4 a)
-          out.push(
-            cmd,
-            ...(cmd.type === "no_target" ? [{ type: "seen" as const, session: view }] : []),
-          );
-        }
+        if (view) out.push(...this.#sessionPress.shown(id, view, kind, now));
         break;
       }
       case "inbox": {
@@ -151,7 +141,7 @@ export class Deck {
             if (v.state === "done_unseen") out.push({ type: "seen", session: v });
         } else {
           const target = this.#view(this.#cycler.press(now, waitingInOrder(views)));
-          if (target) out.push(this.#jump(id, target, false, now, false));
+          if (target) out.push(this.#sessionPress.cycled(id, target, now));
         }
         break;
       }
@@ -192,30 +182,10 @@ export class Deck {
     return [{ type: "save_view", keyId: id, view }];
   }
 
-  /** Spec §9: a jump shows "Open…" on the pressed key; a session without a link shows "No link". */
-  #jump(
-    keyId: string,
-    session: SessionView,
-    markSeen: boolean,
-    now: number,
-    allowWeb = true,
-  ): DeckCommand {
-    const link = this.#jumpUrl(session);
-    // only the slot key opens a web page: the inbox would open one per cycle step
-    const url = link !== null && (allowWeb || !isWebJump(link)) ? link : null;
-    const kind: KeyFlash = url ? "jumping" : "no_target";
-    this.#feedback.flash(keyId, kind, session.id, now + FLASH_MS[kind]);
-    return url ? { type: "jump", session, url, markSeen } : { type: "no_target", session };
-  }
-
-  /**
-   * Spec §6.2: the inbox session the user landed on (5 s without another press). The press that
-   * chose it has already jumped there (no second jump); a session without a link was never shown.
-   */
+  /** Spec §6.2: the inbox session the user landed on (5 s without another press). */
   #landing(now: number): DeckCommand[] {
     const view = this.#view(this.#cycler.settle(now));
-    const link = view ? this.#jumpUrl(view) : null;
-    return view && link !== null && !isWebJump(link) ? [{ type: "landed", session: view }] : [];
+    return view ? this.#sessionPress.landed(view) : [];
   }
 
   mirror(now: number): DeckMirror {
