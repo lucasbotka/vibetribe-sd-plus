@@ -208,11 +208,73 @@ describe("a restored trail", () => {
     });
   });
 
+  it("is unchanged when its times fit the current time, up to a window ahead", () => {
+    const now = T0 + 100 * M;
+    const healthy = {
+      five_hour: { resetsAt: R, points: [point(60, 10, 75), point(90, 20, 100)] },
+      seven_day: { resetsAt: now + 7 * D + 60_000, points: [point(100, 0)] },
+    };
+    const s = new LimitsStore();
+    s.restoreTrail(healthy, now);
+    expect(s.trail()).toEqual(healthy);
+    s.restoreTrail({ five_hour: { resetsAt: now + 5 * H + 60_000, points: [point(100, 0)] } }, now);
+    expect(s.trail().five_hour?.points).toEqual([point(100, 0)]);
+  });
+
+  it("drops points first read after the current time", () => {
+    const s = new LimitsStore();
+    s.restoreTrail(
+      { five_hour: { resetsAt: R, points: [point(60, 10, 75), point(90, 20), point(101, 30)] } },
+      T0 + 100 * M,
+    );
+    expect(s.trail()).toEqual(saved);
+    s.restoreTrail({ five_hour: { resetsAt: R, points: [point(101, 30, 110)] } }, T0 + 100 * M);
+    expect(s.trail()).toEqual({ five_hour: { resetsAt: R, points: [] } });
+  });
+
+  it("clips a last reading after the current time, so the next real reading counts", () => {
+    const s = new LimitsStore();
+    s.restoreTrail(
+      { five_hour: { resetsAt: R, points: [point(60, 10, 75), point(90, 20, 290)] } },
+      T0 + 100 * M,
+    );
+    expect(s.trail().five_hour?.points).toEqual([point(60, 10, 75), point(90, 20, 100)]);
+    s.ingestEndpoint({ fiveHour: { usedPct: 22, resetsAt: R } }, T0 + 120 * M);
+    expect(s.trail().five_hour?.points.at(-1)).toEqual(point(120, 22));
+    expect(s.forecast("five_hour", T0 + 120 * M)?.ratePerHour).toBeCloseTo(4);
+  });
+
+  it("drops a trail whose reset time is further ahead than its window is long", () => {
+    const now = T0 + 100 * M;
+    const s = new LimitsStore();
+    s.restoreTrail(
+      {
+        five_hour: { resetsAt: now + 5 * H + 60_001, points: [point(60, 10)] },
+        seven_day: { resetsAt: now + 7 * D + 60_001, points: [point(60, 10)] },
+      },
+      now,
+    );
+    expect(s.trail()).toEqual({});
+    s.ingestEndpoint({ fiveHour: { usedPct: 12, resetsAt: R } }, now + M);
+    expect(s.trail()).toEqual({ five_hour: { resetsAt: R, points: [point(101, 12)] } });
+  });
+
+  it("holds whole percents, so a repeat of one continues its point", () => {
+    const s = new LimitsStore();
+    s.restoreTrail(
+      { five_hour: { resetsAt: R, points: [point(60, 9.6, 75), point(90, 20.4)] } },
+      T0 + 100 * M,
+    );
+    expect(s.trail()).toEqual(saved);
+    s.ingestEndpoint({ fiveHour: { usedPct: 20, resetsAt: R } }, T0 + 110 * M);
+    expect(s.trail().five_hour?.points).toEqual([point(60, 10, 75), point(90, 20, 110)]);
+  });
+
   it("keeps the newest MAX_TRAIL_POINTS points of a longer one", () => {
     const points = Array.from({ length: MAX_TRAIL_POINTS + 2 }, (_, i) => point(i, i % 2));
     const s = new LimitsStore();
-    s.restoreTrail({ five_hour: { resetsAt: T0 + 1_000 * H, points } }, T0);
-    expect(s.trail().five_hour?.points).toEqual(points.slice(2));
+    s.restoreTrail({ seven_day: { resetsAt: T0 + 7 * D, points } }, T0 + 600 * M);
+    expect(s.trail().seven_day?.points).toEqual(points.slice(2));
   });
 
   it("does not show points newer than the reading the forecast is computed from", () => {

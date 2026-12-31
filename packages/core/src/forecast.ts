@@ -1,4 +1,4 @@
-import { sameReset, WINDOW_MS, type WindowId } from "./window";
+import { SAME_RESET_MS, sameReset, WINDOW_MS, type WindowId } from "./window";
 
 /** One percentage of a window and the time over which it was read. */
 export interface TrailPoint {
@@ -50,13 +50,13 @@ const WINDOW_IDS = Object.keys(WINDOW_MS) as WindowId[];
 const clampPct = (n: number): number => Math.min(100, Math.max(0, n));
 const copy = (points: TrailPoint[]): TrailPoint[] => points.map((p) => ({ ...p }));
 
-function validPoints(points: TrailPoint[]): TrailPoint[] {
+function validPoints(points: TrailPoint[], now: number): TrailPoint[] {
   const out: TrailPoint[] = [];
   let last = Number.NEGATIVE_INFINITY;
   for (const { at, lastAt, usedPct } of points) {
     if (!Number.isFinite(at) || !Number.isFinite(lastAt) || at < last || lastAt < at) continue;
-    if (!Number.isFinite(usedPct) || usedPct < 0 || usedPct > 100) continue;
-    out.push({ at, lastAt, usedPct });
+    if (!Number.isFinite(usedPct) || usedPct < 0 || usedPct > 100 || at > now) continue;
+    out.push({ at, lastAt: Math.min(lastAt, now), usedPct: Math.round(usedPct) });
     last = lastAt;
   }
   return out.slice(-MAX_TRAIL_POINTS);
@@ -106,16 +106,19 @@ export class UsageTrail {
   }
 
   /**
-   * Replaces the trails by saved ones; call it before the first reading. A window whose reset
-   * time is not after `now` is dropped, and so is a point that is not finite, ends before it
-   * begins, begins before the one ahead of it ends or lies outside 0 to 100.
+   * Replaces the trails by saved ones; call it before the first reading. A window is dropped
+   * whose reset time is not after `now` or further ahead of it than the window is long. So is a
+   * point that is not finite, ends before it begins, begins before the one ahead of it ends, was
+   * first read after `now` or lies outside 0 to 100. A last reading after `now` becomes `now`,
+   * a percentage its whole percent.
    */
   restore(saved: SavedTrail, now: number): void {
     this.#windows.clear();
     for (const id of WINDOW_IDS) {
       const t = saved[id];
       if (!t || !Number.isFinite(t.resetsAt) || t.resetsAt <= now) continue;
-      this.#windows.set(id, { resetsAt: t.resetsAt, points: validPoints(t.points) });
+      if (t.resetsAt - now > WINDOW_MS[id] + SAME_RESET_MS) continue;
+      this.#windows.set(id, { resetsAt: t.resetsAt, points: validPoints(t.points, now) });
     }
   }
 }
