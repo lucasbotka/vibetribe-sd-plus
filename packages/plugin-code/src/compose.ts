@@ -24,6 +24,8 @@ export interface DeckController {
   keyAppeared(p: KeyPlacement): void;
   keyDisappeared(id: string): void;
   press(id: string, kind: PressKind): void;
+  /** A dial went down; `press` follows when it is released. */
+  pushed(id: string): void;
   /** One rotation event of a dial; `ticks` is signed, its amount is ignored. */
   turn(id: string, ticks: number): void;
 }
@@ -257,6 +259,10 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
     press: (id, kind) =>
       guarded(`press ${id}`, () => {
         if (!stopped) run(deck.press(id, kind, now()));
+      }),
+    pushed: (id) =>
+      guarded(`pushed ${id}`, () => {
+        if (!stopped) deck.pushed(id, now());
       }),
     turn: (id, ticks) =>
       guarded(`turn ${id}`, () => {

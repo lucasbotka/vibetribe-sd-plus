@@ -8,6 +8,8 @@ import { stepOf } from "./views";
  */
 export class SessionDials {
   readonly #selections = new Map<string, SessionSelection>();
+  /** the session each dial held down showed when it went down; null: it showed none */
+  readonly #pushed = new Map<string, string | null>();
 
   /** Call for every key and dial that appears; only the sessions dial selects. */
   appeared(p: KeyPlacement): void {
@@ -16,18 +18,34 @@ export class SessionDials {
 
   forget(id: string): void {
     this.#selections.delete(id);
+    this.#pushed.delete(id);
   }
 
   /**
    * One rotation event: one session down the list (ticks > 0) or up (ticks < 0) whatever the number
-   * of ticks. False when nothing turned (no ticks, or the id is no visible sessions dial).
+   * of ticks. False when nothing turned (no ticks, a dial held down, or the id is no visible
+   * sessions dial).
    */
   turn(id: string, ticks: number, now: number, views: readonly SessionView[]): boolean {
     const selection = this.#selections.get(id);
     const step = stepOf(ticks);
-    if (!selection || step === 0) return false;
+    if (!selection || step === 0 || this.#pushed.has(id)) return false;
     selection.turn(now, step, views);
     return true;
+  }
+
+  /** This dial went down showing `sessionId`, which stays selected; any other id is ignored. */
+  push(id: string, sessionId: string | null, now: number, views: readonly SessionView[]): void {
+    if (!this.#selections.has(id)) return;
+    this.#pushed.set(id, sessionId);
+    if (sessionId !== null) this.hold(id, sessionId, now, views);
+  }
+
+  /** Ends a push: the session it began on (null: none), undefined without a push (a touch, a key). */
+  release(id: string): string | null | undefined {
+    const session = this.#pushed.get(id);
+    this.#pushed.delete(id);
+    return session;
   }
 
   /** Keeps the session a press on this dial acted on; any other id is ignored. */

@@ -10,7 +10,7 @@
 - Turning steps through all sessions by severity, one per rotation event, and stops at both ends. Pushing opens the shown session, holding marks it as seen, both like a slot key.
 - The selection follows the session, not its position. 15 s after the last turn or press it ends, and the strip shows the most urgent session again.
 - The selection lives in memory per placed dial and is not saved.
-- A press acts on the session of the last accepted image, as on a slot key.
+- A press acts on the session of the last accepted image, as on a slot key. For a push that is the one shown when the dial went down: the strip can change by itself during a hold, and a request nobody saw would count as seen.
 - The strip does not breathe: motion stays with the keys.
 
 ## Alternatives

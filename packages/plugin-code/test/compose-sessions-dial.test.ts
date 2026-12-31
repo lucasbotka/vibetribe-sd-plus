@@ -50,7 +50,7 @@ const stop = (id: string, pid: number): HookEnvelope => ({
   },
 });
 
-it("a turned sessions dial opens the session it shows, marks it seen and writes no settings", async () => {
+it("a turned sessions dial opens the session it showed when pushed, marks it seen and writes no settings", async () => {
   const surface = new MemorySurface();
   const urls: string[] = [];
   const running = await startVibeTribe({
@@ -100,6 +100,10 @@ it("a turned sessions dial opens the session it shows, marks it seen and writes 
   await until(() => strip().includes(">first<") && strip().includes(">1/2<"));
   running.turn("dial", 1);
   await until(() => strip().includes(">second<") && strip().includes(">2/2<"));
+  running.pushed("dial");
+  running.turn("dial", -1);
+  // several ticks: without the push the strip would be back on the first session
+  await new Promise((r) => setTimeout(r, 100));
   running.press("dial", "short");
   await until(() => strip().includes(">Open…<"));
   const seen = () =>

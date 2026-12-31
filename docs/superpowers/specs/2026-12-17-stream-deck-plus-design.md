@@ -157,7 +157,7 @@ Ergänzt §4 (Zeile 1, „Sessions-Regler im Detail“), §5 und §6; wo beides 
 - Drehen (auch am Ende), Drücken, Tippen und Halten sind Bedienung: Sie halten die gezeigte Session 15 s gewählt. Danach, oder wenn die Uhr zurückspringt, gibt es keine Auswahl mehr.
 - Die Auswahl gehört zum platzierten Regler und wird nicht gespeichert: Zwei Sessions-Regler wählen unabhängig, nach dem Verschwinden beginnt ein Regler ohne Auswahl.
 
-**Drücken** wirkt auf die Session des zuletzt angenommenen Bilds, wie bei einem Slot: kurz öffnet sie (auch die Webseite einer opencode-Session) und gilt als gesehen, ohne Link nur gesehen; lang (Regler 600 ms halten oder Streifen halten) gilt als gesehen, ohne zu öffnen. Ohne Session geschieht nichts.
+**Drücken** wirkt auf die Session des zuletzt angenommenen Bilds, wie bei einem Slot: kurz öffnet sie (auch die Webseite einer opencode-Session) und gilt als gesehen, ohne Link nur gesehen; lang (Regler 600 ms halten oder Streifen halten) gilt als gesehen, ohne zu öffnen. Ohne Session geschieht nichts. Weil sich der Streifen von selbst ändern kann, zählt beim Drücken des Reglers die Session, die beim Niederdrücken zu sehen war, auch wenn sich bis zum Loslassen die Liste ändert oder die Auswahl endet; ist sie dann weg, geschieht nichts. Drehen bei gedrücktem Regler tut nichts. Ein Tippen auf den Streifen meldet die App erst als fertiges Ereignis, dort zählt das letzte Bild.
 
 **Bild (200 × 100)**
 

@@ -83,6 +83,7 @@ export class VibeTribeAction extends SingletonAction {
 
   override onDialDown(ev: DialDownEvent): void {
     this.#presses.down(ev.action.id, this.#now());
+    this.#deck.pushed(ev.action.id);
   }
 
   override onDialUp(ev: DialUpEvent): void {

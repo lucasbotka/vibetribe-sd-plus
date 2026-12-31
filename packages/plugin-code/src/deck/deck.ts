@@ -125,6 +125,16 @@ export class Deck {
     return out;
   }
 
+  /**
+   * A dial went down. The strip of a sessions dial can change by itself before the release, so the
+   * `press` that follows acts on the session shown now.
+   */
+  pushed(id: string, now: number): void {
+    if (!this.#state) return;
+    this.#dials.push(id, this.#frames.subjectOf(id), now, this.#state.sessions);
+    this.#render(now);
+  }
+
   press(id: string, kind: PressKind, now: number): DeckCommand[] {
     // InboxCycler contract: settle before every press
     const out = this.#landing(now);
@@ -136,7 +146,8 @@ export class Deck {
       case "sessionsDial": {
         // the session of the last accepted image, not the slot table or the dial's selection: both
         // can change between two frames, and a press must act on what the user saw
-        const view = this.#view(this.#frames.subjectOf(id));
+        const pushed = this.#dials.release(id);
+        const view = this.#view(pushed === undefined ? this.#frames.subjectOf(id) : pushed);
         if (!view) break;
         this.#dials.hold(id, view.id, now, views);
         out.push(...this.#sessionPress.shown(id, view, kind, now));

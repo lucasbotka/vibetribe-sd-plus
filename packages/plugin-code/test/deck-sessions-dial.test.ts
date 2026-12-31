@@ -4,6 +4,7 @@ import { FLASH_MS } from "../src/deck/feedback";
 import { contentSignature, framePriority } from "../src/deck/frame";
 import type { KeyPlacement } from "../src/deck/keys";
 import type { DeckCommand } from "../src/deck/press";
+import { stripFor } from "../src/deck/strips";
 import { jumpUrlFor } from "../src/jump/target";
 import { deckHarness, hubState, session, T0, view, waiting } from "./helpers";
 
@@ -249,6 +250,13 @@ describe("pressing a sessions dial", () => {
     expect(types(d.press(A, "long", T0 + 20))).toEqual([]);
   });
 
+  it("does nothing while it still says No sessions, even if the last session is back", () => {
+    const { d, update } = start(asks("a"));
+    update(T0 + 250, []);
+    d.update(hubState({ sessions: asks("a") }), [], T0 + 300);
+    expect(d.press(A, "long", T0 + 310)).toEqual([]);
+  });
+
   it.each(["short", "long"] as const)("a %s press keeps the session for another 15 s", (kind) => {
     const { d, svgOf, update } = start(asks("a", "b"));
     d.press(A, kind, T0 + 1_000);
@@ -278,6 +286,68 @@ describe("pressing a sessions dial", () => {
     d.tick(T0 + 250);
     expect(textOf(svgOf(A), "vt-jump")).toBe("Open…");
     expect(textOf(svgOf(B), "vt-clock")).toBe("10");
+  });
+});
+
+describe("pushing a sessions dial acts on the session shown when it went down", () => {
+  it("also when the selection ends before the release", () => {
+    const { d, svgOf } = start(asks("a", "b"));
+    d.turn(A, 1, T0);
+    d.tick(T0 + 250);
+    d.pushed(A, T0 + 14_600);
+    d.tick(T0 + 15_250);
+    expect(shown(svgOf(A))).toBe("b 2/2");
+    expect(pressed(d.press(A, "long", T0 + 15_300))).toEqual(["seen b"]);
+  });
+
+  it("also when a more urgent session arrives while it is held", () => {
+    const { d, svgOf, update } = start(asks("a", "b"));
+    d.pushed(A, T0 + 100);
+    update(T0 + 250, [waiting("new", T0), ...asks("a", "b")]);
+    expect(shown(svgOf(A))).toBe("a 2/3");
+    expect(pressed(d.press(A, "long", T0 + 800))).toEqual(["seen a"]);
+  });
+
+  it("also when it slips a step while held; after the release it turns again", () => {
+    const { d, svgOf } = start(asks("a", "b"));
+    d.pushed(A, T0 + 100);
+    expect(d.turn(A, 1, T0 + 200)).toEqual([]);
+    d.tick(T0 + 250);
+    expect(shown(svgOf(A))).toBe("a 1/2");
+    expect(pressed(d.press(A, "short", T0 + 300))).toEqual(["jump a"]);
+    d.turn(A, 1, T0 + 400);
+    d.tick(T0 + 500);
+    expect(shown(svgOf(A))).toBe("b 2/2");
+  });
+
+  it("not on the one that moved up when that session is gone, nor on one that came later", () => {
+    const { d, svgOf, update } = start(asks("a", "b"));
+    d.pushed(A, T0 + 100);
+    update(T0 + 250, asks("b"));
+    expect(shown(svgOf(A))).toBe("b 1/1");
+    expect(d.press(A, "long", T0 + 800)).toEqual([]);
+    update(T0 + 1_000, []);
+    d.pushed(A, T0 + 1_100);
+    update(T0 + 1_250, asks("c"));
+    expect(d.press(A, "long", T0 + 1_800)).toEqual([]);
+    expect(pressed(d.press(A, "long", T0 + 2_000))).toEqual(["seen c"]);
+  });
+
+  it("a push before the first hub state or one the dial left with does not block turning", () => {
+    const h = deckHarness({ max: 100, keys: [dial(0)] });
+    const title = () => shown(h.svgOf(A));
+    h.d.pushed(A, T0);
+    h.d.press(A, "short", T0 + 100);
+    h.d.update(hubState({ sessions: asks("a", "b") }), [], T0 + 200);
+    h.d.turn(A, 1, T0 + 200);
+    h.d.tick(T0 + 250);
+    expect(title()).toBe("b 2/2");
+    h.d.pushed(A, T0 + 300);
+    h.d.keyDisappeared(A, T0 + 400);
+    h.d.keyAppeared(dial(0), T0 + 500);
+    h.d.turn(A, 1, T0 + 600);
+    h.d.tick(T0 + 750);
+    expect(title()).toBe("b 2/2");
   });
 });
 
@@ -326,7 +396,21 @@ describe("frames of a sessions dial", () => {
     expect(sentTo(A)).toBe(1);
   });
 
-  it("its clock counts in the budget while the dial is there: the clocks of all keys take 2 s steps", () => {
+  it("its own clock follows the step of the budget guard", () => {
+    const clock = (clockStepS: 1 | 2) =>
+      stripFor(dial(0), hubState(), {
+        now: T0 + 7_000,
+        animated: new Set(),
+        slotIds: [],
+        inbox: { summary: { top: null, waitingCount: 0, overflowCount: 0 }, cycle: null },
+        currentOf: () => ({ session: waiting("a", T0), index: 1, total: 1 }),
+        clockStepS,
+      });
+    expect(clock(1)).toMatchObject({ shown: { session: { wait: 7 } } });
+    expect(clock(2)).toMatchObject({ shown: { session: { wait: 6 } } });
+  });
+
+  it("its clock counts in the budget while the dial is there: the clocks of the keys take 2 s steps", () => {
     const keys = [dial(0), ...[0, 1, 2].map(slotKey)];
     const sessions = [
       waiting("a", T0),

@@ -20,6 +20,8 @@ class FakeDeck implements DeckController {
   readonly gone: string[] = [];
   readonly presses: [string, PressKind][] = [];
   readonly turns: [string, number][] = [];
+  /** ids of pushes, each with the number of presses before it */
+  readonly pushes: [string, number][] = [];
   keyAppeared(p: KeyPlacement): void {
     this.appeared.push(p);
   }
@@ -28,6 +30,9 @@ class FakeDeck implements DeckController {
   }
   press(id: string, kind: PressKind): void {
     this.presses.push([id, kind]);
+  }
+  pushed(id: string): void {
+    this.pushes.push([id, this.presses.length]);
   }
   turn(id: string, ticks: number): void {
     this.turns.push([id, ticks]);
@@ -225,6 +230,18 @@ describe("dials", () => {
       ["k1", "short"],
       ["k1", "long"],
     ]);
+  });
+
+  it("the deck hears of a push when the dial goes down, before the press; not of keys and touches", () => {
+    const { a, deck } = dialSetup("sessionsDial");
+    a.onDialDown(ev<DialDownEvent>({ isDial: true }));
+    expect(deck.pushes).toEqual([["k1", 0]]);
+    expect(deck.presses).toEqual([]);
+    a.onDialUp(ev<DialUpEvent>({ isDial: true }));
+    a.onTouchTap(ev<TouchTapEvent>({ isDial: true }));
+    a.onKeyDown(ev<KeyDownEvent>());
+    expect(deck.pushes).toHaveLength(1);
+    expect(deck.presses).toHaveLength(2);
   });
 
   it("a tap on the strip is a short press, a held touch a long one", () => {
