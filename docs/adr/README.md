@@ -32,3 +32,4 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0026](0026-running-time-ticks-every-second.md) | The running time ticks every second in its first minute | accepted |
 | [0027](0027-limits-dial-pages-through-views.md) | The limits dial pages through views; each dial keeps its own | accepted |
 | [0028](0028-limit-forecast-from-the-trail-of-readings.md) | The limit forecast comes from the trail of readings | accepted |
+| [0029](0029-sessions-dial-returns-to-the-most-urgent.md) | The sessions dial returns to the most urgent session | accepted |

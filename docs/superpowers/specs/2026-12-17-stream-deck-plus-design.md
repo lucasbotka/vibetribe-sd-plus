@@ -143,3 +143,34 @@ Der Nutzer prüft am eigenen Gerät; Claude baut und paketiert, installiert wird
 - Genaue Anordnung im Streifen, solange §4 und §6 gelten.
 - `TriggerDescription`-Texte.
 - Ob Drehen beschleunigt (mehrere Schritte bei schnellem Drehen) oder je Raste genau eine Session weitergeht.
+
+## 13. Sessions-Regler: Festlegungen vor dem Bau (2026-12-31)
+
+Ergänzt §4 (Zeile 1, „Sessions-Regler im Detail“), §5 und §6; wo beides gilt, gilt dieser Abschnitt. Der Nutzer hat das Verhalten in einer bedienbaren Vorschau gesehen und den Bau freigegeben; der Name in der App ist **Sessions**. **[Nutzer]** Alles Übrige: **[Claude]**.
+
+**Auswahl**
+
+- Liste: alle Sessions des Hub-Zustands, sortiert mit `compareSeverity`; Anpinnen ändert sie nicht.
+- Ohne Auswahl zeigt der Regler immer den ersten Eintrag der Liste, auch wenn der wechselt.
+- Drehen: ein Schritt je Ereignis nach dem Vorzeichen von `ticks`, gezählt ab der gewählten Session, nicht ab dem letzten Bild. Am Ende bleibt es stehen.
+- Verschwindet die gewählte Session, gilt die Session, die jetzt an ihrer Stelle steht, sonst die letzte.
+- Drehen (auch am Ende), Drücken, Tippen und Halten sind Bedienung: Sie halten die gezeigte Session 15 s gewählt. Danach, oder wenn die Uhr zurückspringt, gibt es keine Auswahl mehr.
+- Die Auswahl gehört zum platzierten Regler und wird nicht gespeichert: Zwei Sessions-Regler wählen unabhängig, nach dem Verschwinden beginnt ein Regler ohne Auswahl.
+
+**Drücken** wirkt auf die Session des zuletzt angenommenen Bilds, wie bei einem Slot: kurz öffnet sie (auch die Webseite einer opencode-Session) und gilt als gesehen, ohne Link nur gesehen; lang (Regler 600 ms halten oder Streifen halten) gilt als gesehen, ohne zu öffnen. Ohne Session geschieht nichts.
+
+**Bild (200 × 100)**
+
+| Zeile | Inhalt |
+|---|---|
+| oben | Zustandssymbol, Zustandswort 16 px fett in Zustandsfarbe (`3 jobs` bei Hintergrundarbeit, `Compact` wie auf der Taste); rechts Position `3/7`, 12 px |
+| Mitte | Titel, eine Zeile, 18 px, mit `…` gekürzt |
+| unten | Uhr wie auf der Taste (Zahl 16 px fett, Einheit 14 px); arbeitet die Session mit Hintergrundarbeit, dahinter Symbol und `3 jobs` (veraltet `? jobs`), 14 px; rechts Herkunft 14 px fett, bei opencode im Kästchen |
+
+- Anders als auf der Taste passen Uhr und Anzahl zusammen; reicht der Platz nicht, entfällt zuerst das Wort `jobs`, dann die Anzahl.
+- `Open…` und `No link` stehen nach dem Drücken unten links an der Stelle von Uhr und Anzahl, solange der Regler dieselbe Session zeigt.
+- Rahmen und Tönung wie auf der Taste (dick ungesehen, dünn gesehen, gestrichelt offline), aber ohne Atmen; die Arbeitspunkte stehen still.
+- Ohne Sessions: `No sessions`, gedämpft, mittig.
+- Bildbudget: Ein Schritt ist ein Zustandsbild, die Uhr ein Uhrbild. Uhren unter einer Minute auf dem Streifen zählen im Bedarf mit.
+
+**Aktion:** `dev.h2k.vibetribe.sessions-dial`, Name `Sessions`, nur `Encoder`, Rolle `sessionsDial`. `TriggerDescription`: Rotate `Next or previous session`, Push und Touch `Open session`, LongTouch `Mark as seen`. Das mitgelieferte Profil `VibeTribe Plus` bekommt sie auf Regler 1; ein schon installiertes Profil ändert die App nicht. Das MK.2-Profil bleibt byte-gleich.
