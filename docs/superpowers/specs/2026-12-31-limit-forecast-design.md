@@ -63,6 +63,7 @@ The view of a dial is kept in that dial's action settings. A dial without a save
 ## 4. How the forecast is computed
 
 - **Readings:** every reading the limits store accepts (usage endpoint about every 5 minutes, statuslines of terminal sessions in between). The percentages are whole numbers.
+- **Restore:** a saved trail is checked against the current time: points from the future are dropped, and so is a trail whose reset time lies further ahead than its window is long.
 - **Trail:** per window, each percentage (a new point when the rounded percentage changes) with the time it was first and last read. Between the last reading of one percentage and the first of the next the use is taken to rise evenly, so a rise found after a pause in readings is spread over the pause. A reading for a later reset time starts a new trail, one for an earlier reset time is ignored; a window without a reset time has none.
 - **As of:** the forecast is computed at the time of the last reading, not at the current time, so it changes only when a reading arrives.
 - **Speed:** the rise over the last 30 minutes (5-hour window) or 24 hours (week) before the last reading. While the trail is younger than that, the average since the window began (`resetsAt` minus the window length). Never negative.
@@ -82,7 +83,7 @@ The trail survives restarts in `usage-trail.json` in the hub's data folder (time
 
 ## 6. Image budget
 
-A forecast image depends only on readings and notes, never on the current time alone. A repeat of an unchanged reading moves the time of the last reading, so positions along the window are rounded to half a percent of its length and projected percentages to whole numbers: the image is redrawn only when something visible changes. A turn is a state frame.
+A forecast image depends only on readings and notes, never on the current time alone. A repeat of an unchanged reading moves the time of the last reading, so positions along the window are rounded to half a percent of its length and projected percentages to whole numbers: the image is redrawn only when something visible changes. The time in an `Out` statement and the speed text still move with repeats, while the span moves over older rises (measured with one repeat a second: 2 images a minute at a steady speed, up to 11 over a steep rise). A turn is a state frame.
 
 ## 7. Errors
 
@@ -95,7 +96,7 @@ A forecast image depends only on readings and notes, never on the current time a
 - `core`: speed from the span and from the window average, the start of each window (15 minutes, 24 hours), a rise found after a pause in readings, out before and after the reset, 100 %, a falling percentage, fractions of a percent, readings out of order, a later and an earlier reset time, a window without a reset time, restore of an ended window.
 - `hub`: the forecast in the state after endpoint and statusline readings; the trail file is written on a change and restored before the first reading; unreadable content.
 - `render`: file snapshots of the forecast tile (out, lasts, used up, no forecast, each note, both windows, the widest texts); `pnpm tiles:measure` covers them. Repeats of one reading give the same image.
-- `plugin-code`: unchanged readings repeated every second send no image to a forecast dial; a turn changes only the turned dial; wrap-around in both directions; several ticks are one step; the saved view on appear; invalid settings; the settings write; press on a forecast view; a turn of another role does nothing.
+- `plugin-code`: unchanged readings repeated every second send no image to a forecast dial that shows `Lasts` and only a few a minute to one that shows an `Out` time; a turn changes only the turned dial; wrap-around in both directions; several ticks are one step; the saved view on appear; invalid settings; the settings write; press on a forecast view; a turn of another role does nothing.
 
 ## 9. Left to the builder
 

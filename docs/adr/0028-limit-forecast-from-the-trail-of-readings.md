@@ -20,6 +20,6 @@
 - **A setting for the span:** nothing to tune yet. Left out.
 
 ## Consequences
-- With whole percentages and a 5-minute poll the 5-hour speed moves in steps of about 2 % per hour, the weekly one in steps of 1 % per day.
+- With whole percentages a new percent raises the 5-hour speed by 2 % per hour and the weekly one by 1 % per day; between readings the speed falls evenly.
 - After a pause the forecast returns to "lasts" within the span.
 - One more kept file; it holds times and percentages only.
