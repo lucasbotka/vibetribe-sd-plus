@@ -12,7 +12,7 @@ Remote sessions from other machines show up through your account's session list.
 
 ## Keys and layout
 
-VibeTribe Code ships nine actions (category "VibeTribe"). **API Credits** is a plain link key (see the table below), **Limits** exists only for [dials](#stream-deck-). Two ways to use the other seven:
+VibeTribe Code ships ten actions (category "VibeTribe"). **API Credits** is a plain link key (see the table below), **Sessions** and **Limits** exist only for [dials](#stream-deck-). Two ways to use the other seven:
 
 **The live key and the ready-made profile (15-key Stream Deck hardware such as the MK.2, or the Stream Deck +; not Stream Deck Mobile or the Virtual Stream Deck).** Drag the action **VibeTribe** onto your main screen. It shows the logo's circle live, next to your own keys: the large top dot is the most urgent session waiting for you, in its state color; the other dots are further sessions by priority; a ring is a free place; the number in the center counts the waiting sessions. A red frame means the hub has a problem (a thin amber one: stale data); the status key says which. A press opens the plugin's ready-made profile with only VibeTribe keys, and its top-left **Back** key (a return arrow: up, then left) returns you to the profile you came from:
 
@@ -48,10 +48,12 @@ On a Stream Deck + the live key opens a profile of its own: **Back**, **Inbox** 
 
 | Dial | Strip | Turn | Push the dial or tap the strip | Hold (≥ 600 ms) |
 |---|---|---|---|---|
-| 1 | empty | – | – | – |
+| 1 **Sessions** | one session: state, title, how long it waits or works, origin and its place in the list (`3/7`) | next or previous session | open the session | mark as seen |
 | 2 **Limits** | 5-hour and weekly limit as bars with pace marker and reset time; or the forecast for one of them | next view: limits, 5-hour forecast, weekly forecast | refresh both; while it shows `Sign in` or `Login 2d`, [sign in](#sign-in) | sign in while it shows `Sign in` or `Login 2d` |
 | 3 **Extra Usage** | amount against your monthly cap | – | open `claude.ai/settings/usage`, or [sign in](#sign-in) | sign in while it shows `Sign in` |
 | 4 **Status** | the sources, a problem first | – | show all sources for 5 s | open the debug page |
+
+**Sessions.** The dial goes through all sessions, the most urgent first, also those without a key. 15 seconds after the last turn or press it returns to the most urgent one. If you installed the profile before version 2.0.0.7, drag the action **Sessions** onto dial 1 yourself: the app doesn't change an installed profile.
 
 **Forecast.** A forecast view draws how the limit was used since its window began and where the current speed leads:
 
@@ -64,7 +66,7 @@ On a Stream Deck + the live key opens a profile of its own: **Back**, **Inbox** 
 
 A new 5-hour window shows no forecast in its first 15 minutes, a new week in its first day. The speed follows your work with a delay of a few minutes, because a new reading arrives about every 5 minutes.
 
-Each dial remembers its view. To see limits and a forecast side by side, drag the action **Limits** onto a second dial and turn it.
+Each Limits dial remembers its view. To see limits and a forecast side by side, drag the action **Limits** onto a second dial and turn it.
 
 Slots are stable: a session keeps its slot for as long as it lives. Sessions that need attention push calm ones out of the slots; those that need attention and still have no key are counted on the inbox as `+N`; calm ones without a key are not counted. Add as many slot keys as you like – the plugin uses every one you place.
 

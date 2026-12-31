@@ -1,6 +1,6 @@
 # 0025: Stream Deck + as a second device, touch strip drawn by `render`
 
-- Status: accepted (2026-12-17); the session browser on dial 1 is not built yet
+- Status: accepted (2026-12-17); the session browser on dial 1 is built since 2026-12-31, see 0029
 
 ## Context
 - Written by IamYip as 0017 in a fork of version 1.3; carried over to 2.0 with a new number, because 0017 was taken.

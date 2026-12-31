@@ -87,12 +87,13 @@ The plugin scripts (`plugin:build`, `plugin:pack`, `plugin:deploy`, `plugin:head
 
 ## Stream Deck +
 
-The Stream Deck + has 8 keys, 4 dials and a touch strip of 4 segments, 200 × 100 px each (spec `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md`, ADR 0025). The live key opens the bundled profile `VibeTribe Plus`: Back, Inbox and six slots on the keys; dial 1 empty (the sessions dial of the spec is not built yet), dial 2 Limits (`limits-dial`), dial 3 Extra Usage, dial 4 Status.
+The Stream Deck + has 8 keys, 4 dials and a touch strip of 4 segments, 200 × 100 px each (spec `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md`, ADR 0025). The live key opens the bundled profile `VibeTribe Plus`: Back, Inbox and six slots on the keys; dial 1 Sessions (`sessions-dial`), dial 2 Limits (`limits-dial`), dial 3 Extra Usage, dial 4 Status.
 
 - A dial's image goes to its strip segment: `render` draws it (`renderStrip`), the deck sends it through `DialSurface.setStrip`, which the SDK adapter turns into `setFeedback({ canvas })` on the layout `layouts/strip.json` (one pixmap over the whole segment). Strips go through the same frame scheduler as key images (10 per second in total).
-- Pushing a dial or tapping its strip is a short press, holding the dial for 600 ms or a held touch a long one. Limits reloads, Extra opens the usage page (or sign-in), Status lists all sources for 5 s and opens `/debug` on a long press.
-- Turning the Limits dial steps through its views (limits, 5-hour forecast, weekly forecast; ADR 0027), one step per rotation event; other dials ignore it. The view is deck state per action instance (`DialViews`), read from the action settings when the dial appears (`savedView`) and written back as `{ view }` through `DialSurface.setSettings` (`save_view`).
-- Check without the device: `pnpm vitest run packages/render/test/strip.test.ts packages/plugin-code/test/deck-strips.test.ts`, `pnpm tiles:measure` and `pnpm gallery` (look at `out/gallery/strip/*.png`). On the device: build, deploy with consent, restart the app, press the live key.
+- Pushing a dial or tapping its strip is a short press, holding the dial for 600 ms or a held touch a long one. Sessions opens the shown session and on a long press only marks it seen (`SessionPress`, shared with the slot keys), Limits reloads, Extra opens the usage page (or sign-in), Status lists all sources for 5 s and opens `/debug` on a long press.
+- Turning the Sessions dial steps through all sessions by severity (spec §13, ADR 0029), one step per rotation event. The selection (core `SessionSelection`) is deck state per action instance (`SessionDials`), ends 15 s after the last turn or press and is never saved.
+- Turning the Limits dial steps through its views (limits, 5-hour forecast, weekly forecast; ADR 0027), one step per rotation event. The view is deck state per action instance (`DialViews`), read from the action settings when the dial appears (`savedView`) and written back as `{ view }` through `DialSurface.setSettings` (`save_view`). The Extra and Status dials ignore turns.
+- Check without the device: `pnpm vitest run packages/render/test/strip packages/plugin-code/test/deck-s`, `pnpm tiles:measure` and `pnpm gallery` (look at `out/gallery/strip/*.png`). On the device: build, deploy with consent, restart the app, press the live key.
 - `/debug/keys` shows the dials in a row of their own below the keys.
 
 ## On the real machine (consent)
