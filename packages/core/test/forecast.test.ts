@@ -149,7 +149,7 @@ describe("the forecast's speed", () => {
     expect(f?.endPct).toBe(25);
   });
 
-  it("uses the real percentage of the last reading, the trail its whole percent", () => {
+  it("takes the rise from whole percents and what is left from the real percentage", () => {
     const s = fiveHour([
       [60, 10.2],
       [70, 10.4],
@@ -157,8 +157,25 @@ describe("the forecast's speed", () => {
     ]);
     const f = s.forecast("five_hour", T0 + 90 * M);
     expect(f?.points).toEqual([point(60, 10, 70), point(90, 21)]);
-    expect(f?.ratePerHour).toBeCloseTo((20.6 - 10) * 2);
-    expect(f?.endPct).toBeCloseTo(20.6 + 10.6 * 2 * 3.5);
+    expect(f?.ratePerHour).toBeCloseTo((21 - 10) * 2);
+    expect(f?.endPct).toBeCloseTo(20.6 + 11 * 2 * 3.5);
+    const out = fiveHour([
+      [60, 10.2],
+      [90, 40.4],
+    ]).forecast("five_hour", T0 + 90 * M);
+    expect(out?.ratePerHour).toBeCloseTo(60);
+    expect(out?.outAt).toBe(Math.round(T0 + 90 * M + (59.6 / 60) * H));
+  });
+
+  it("is none for a fraction of a percent that was held", () => {
+    const f = fiveHour([
+      [60, 10.4],
+      [120, 10.4],
+    ]).forecast("five_hour", T0 + 120 * M);
+    expect(f?.points).toEqual([point(60, 10, 120)]);
+    expect(f?.ratePerHour).toBe(0);
+    expect(f?.outAt).toBeNull();
+    expect(f?.endPct).toBe(10.4);
   });
 });
 

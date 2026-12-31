@@ -138,7 +138,8 @@ function useAt(points: TrailPoint[], t: number): number | null {
 
 /**
  * What the speed at the last reading leads to. `reading` is a window's last accepted reading
- * with its reset time still ahead, `trail` the points of the same window.
+ * with its reset time still ahead, `trail` the points of the same window. The rise over the span
+ * is counted from the reading's whole percent, as the trail holds them: a fraction is no rise.
  */
 export function forecastOf(
   id: WindowId,
@@ -155,7 +156,7 @@ export function forecastOf(
   let speed: number | null = null;
   if (age >= FORECAST_MIN_AGE_MS[id]) {
     const base = useAt(points, asOf - span);
-    speed = base === null ? used / age : Math.max(0, (used - base) / span);
+    speed = base === null ? used / age : Math.max(0, (Math.round(used) - base) / span);
   }
   const ratePerHour = speed === null ? null : speed * 3_600_000;
 
