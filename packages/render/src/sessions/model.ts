@@ -168,24 +168,33 @@ export interface GraphPoint {
 /**
  * One window's forecast: where the speed at the last reading leads, over a graph of the window.
  * Nothing in it counts with the clock: between readings it changes only when the limit tile's
- * note or dimming does, or the window ends.
+ * note or dimming does, or the window ends. Places along the window come in steps of 0.005.
  */
 export interface ForecastStrip {
   kind: "forecast";
   label: "5h" | "Week";
-  /** The note of the limit tile for the same window; it takes the statement's place. */
+  /**
+   * The note of the limit tile for the same window. It takes the statement's place; only the
+   * login warning ("Login 2d") takes the speed's instead and leaves the forecast as it is.
+   */
   note: string | null;
   stale: boolean;
   level: LimitLevel;
-  /** "Out 16:05", "Out Thu 14:00", "Lasts" or "Used up"; null with a note or without a speed yet. */
+  /**
+   * "Out 16:05", for the week "Thu 14:00", "Lasts" or "Used up"; null without a speed yet, on
+   * stale data and with a note other than the login warning.
+   */
   statement: string | null;
   /** "24 %/h", "19 %/day", "<1 %/h"; null without a speed yet. */
   speed: string | null;
-  /** The use so far, from the window's start to the last reading; empty without a reset time. */
+  /**
+   * The use so far, from the window's start to the last reading, flat where a percentage was
+   * read again; empty without a reset time.
+   */
   curve: GraphPoint[];
-  /** Where the line ahead of the last reading ends; null with a note, without a speed or at 100 %. */
+  /** Where the line ahead of the last reading ends, a whole percent; null where `statement` is, and at 100 %. */
   end: GraphPoint | null;
-  /** From this fraction of the window on the limit is used up; null while it lasts or with a note. */
+  /** From this fraction of the window on the limit is used up; null while it lasts and where `statement` is null. */
   outFrom: number | null;
 }
 

@@ -3,6 +3,7 @@ import {
   type ForecastView,
   forecastOf,
   levelOf,
+  UsageTrail,
   WINDOW_MS,
   type WindowView,
 } from "@vibetribe/core";
@@ -11,8 +12,9 @@ import { limitTile } from "../src/sessions/fromCore";
 import type { ForecastStrip } from "../src/sessions/model";
 
 /**
- * Forecast strips as the deck builds them: a trail of readings goes through core's `forecastOf`,
- * so speed, end and statement belong together. One per statement and note, plus the widest texts.
+ * Forecast strips as the deck builds them: readings go through core's `UsageTrail` and
+ * `forecastOf`, so curve, speed, end and statement belong together. One per statement and note,
+ * plus the widest texts and the ends of a window.
  */
 
 /** Saturday 14:00 in Berlin */
@@ -41,13 +43,14 @@ const strip = (
     TZ,
   );
 
-/**
- * A window whose readings changed at `trail` (hours since the window began, percent); the last
- * entry is the last reading.
- */
-function forecast(label: "5h" | "Week", trail: [number, number][], o: Options = {}): ForecastStrip {
+/** A window with `readings` (hours since it began, percent); the last entry is the last reading. */
+function forecast(
+  label: "5h" | "Week",
+  readings: [number, number][],
+  o: Options = {},
+): ForecastStrip {
   const id = label === "5h" ? "five_hour" : "seven_day";
-  const [ageH, usedPct] = trail.at(-1) ?? [0, 0];
+  const [ageH, usedPct] = readings.at(-1) ?? [0, 0];
   const receivedAt = NOW - (o.agoMs ?? 0);
   const start = receivedAt - ageH * H;
   const resetsAt = start + WINDOW_MS[id];
@@ -62,12 +65,10 @@ function forecast(label: "5h" | "Week", trail: [number, number][], o: Options = 
     receivedAt,
     rolledOver: false,
   };
-  const points = trail.map(([h, pct]) => ({
-    at: start + h * H,
-    lastAt: start + h * H,
-    usedPct: pct,
-  }));
-  return strip(label, w, forecastOf(id, { usedPct, resetsAt, receivedAt }, points), o);
+  const trail = new UsageTrail();
+  for (const [h, pct] of readings) trail.note(id, { usedPct: pct, resetsAt }, start + h * H);
+  const f = forecastOf(id, { usedPct, resetsAt, receivedAt }, trail.points(id, resetsAt));
+  return strip(label, w, f, o);
 }
 
 /** The window has ended and no reading of the next one has come yet. */
@@ -130,6 +131,26 @@ export const FORECAST_SAMPLES: [string, ForecastStrip][] = [
       [0.16, 4],
     ]),
   ],
+  // the dot at the very start of a window and just before its reset
+  ["forecast-5h-start", forecast("5h", [[0, 0]])],
+  [
+    "forecast-5h-end",
+    forecast("5h", [
+      [1, 20],
+      [3, 60],
+      [4.99, 90],
+    ]),
+  ],
+  // readings stopped for hours: the rise found afterwards is spread over the pause
+  [
+    "forecast-5h-after-pause",
+    forecast("5h", [
+      [0.5, 6],
+      [1, 10],
+      [1.2, 10],
+      [4, 50],
+    ]),
+  ],
   [
     "forecast-5h-red",
     forecast("5h", [
@@ -160,7 +181,7 @@ export const FORECAST_SAMPLES: [string, ForecastStrip][] = [
     ]),
   ],
   ["forecast-week-out", forecast("Week", OUT_WEEK)],
-  // the widest statement, "Out Wed 23:59", gives way to "Wed 23:59"
+  // the widest statement of a week, "Wed 23:59"
   [
     "forecast-week-out-widest",
     forecast(
@@ -203,8 +224,9 @@ export const FORECAST_SAMPLES: [string, ForecastStrip][] = [
   ],
   ["forecast-sign-in", forecast("5h", OUT_5H, { auth: "expired" })],
   ["forecast-sign-in-no-data", strip("5h", null, null, { auth: "expired" })],
-  // the widest login note, "Login 59m", next to the wider label
+  // the widest login note, "Login 59m", where the speed would be; the forecast stays
   ["forecast-login", forecast("Week", OUT_WEEK, { loginLeftMs: 59 * 60_000 })],
+  ["forecast-login-no-data", strip("5h", null, null, { loginLeftMs: 59 * 60_000 })],
   ["forecast-as-of", forecast("5h", OUT_5H, { agoMs: 30 * 60_000 })],
   ["forecast-no-window", strip("5h", null, null, { noWindow: true })],
   ["forecast-no-data", strip("Week", null, null)],

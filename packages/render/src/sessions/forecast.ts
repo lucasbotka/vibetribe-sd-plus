@@ -1,8 +1,12 @@
 import { type ForecastView, WINDOW_MS, type WindowView } from "@vibetribe/core";
 import { formatClock } from "../format";
+import { isLoginNote } from "./labels";
 import type { ForecastStrip, GraphPoint, LimitTile } from "./model";
 
 const clamp = (v: number, hi: number): number => Math.min(hi, Math.max(0, v));
+
+/** Places along the window come in steps of 1/200 of its length, 0.88 px of the graph. */
+const STEPS = 200;
 
 function weekday(ms: number, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone }).format(ms);
@@ -24,7 +28,7 @@ function statementOf(
   if (w.usedPct >= 100) return "Used up";
   if (f.outAt !== null) {
     const clock = formatClock(f.outAt, timeZone);
-    return week ? `Out ${weekday(f.outAt, timeZone)} ${clock}` : `Out ${clock}`;
+    return week ? `${weekday(f.outAt, timeZone)} ${clock}` : `Out ${clock}`;
   }
   return f.endPct === null ? null : "Lasts";
 }
@@ -32,7 +36,9 @@ function statementOf(
 /**
  * The forecast strip of one window. `limit` is the limit tile of the same window (`limitTile`
  * with the same `w`): its label, note, level and dimming carry over, so both views say the same.
- * `f` is the window's forecast from the hub state, null where the window has none.
+ * `f` is the window's forecast from the hub state, null where the window has none. Places along
+ * the window are rounded to steps and the projected use to a whole percent, so a repeat of an
+ * unchanged reading gives an equal model until something visible moves.
  */
 export function forecastStrip(
   limit: LimitTile,
@@ -58,22 +64,27 @@ export function forecastStrip(
   const week = limit.label === "Week";
   const length = WINDOW_MS[week ? "seven_day" : "five_hour"];
   const start = w.resetsAt - length;
-  const at = (ms: number): number => clamp((ms - start) / length, 1);
+  const at = (ms: number): number => Math.round(clamp((ms - start) / length, 1) * STEPS) / STEPS;
   const curve: GraphPoint[] = [{ t: 0, pct: 0 }];
-  for (const p of [...f.points, { at: f.asOf, usedPct: w.usedPct }]) {
-    const point = { t: at(p.at), pct: clamp(p.usedPct, 100) };
+  const add = (ms: number, usedPct: number): void => {
+    const point = { t: at(ms), pct: clamp(usedPct, 100) };
     const last = curve.at(-1);
     if (last?.t !== point.t || last.pct !== point.pct) curve.push(point);
+  };
+  for (const p of f.points) {
+    add(p.at, p.usedPct);
+    add(p.lastAt, p.usedPct);
   }
+  add(f.asOf, w.usedPct);
   strip.curve = curve;
   if (f.ratePerHour !== null) strip.speed = speedText(f.ratePerHour, week);
-  if (note) return strip;
+  if (strip.stale || (note !== null && !isLoginNote(note))) return strip;
 
   strip.statement = statementOf(w, f, week, timeZone);
   if (f.outAt !== null) strip.outFrom = at(f.outAt);
   if (w.usedPct < 100) {
     if (f.outAt !== null) strip.end = { t: at(f.outAt), pct: 100 };
-    else if (f.endPct !== null) strip.end = { t: 1, pct: clamp(f.endPct, 100) };
+    else if (f.endPct !== null) strip.end = { t: 1, pct: Math.round(clamp(f.endPct, 100)) };
   }
   return strip;
 }

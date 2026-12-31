@@ -1,4 +1,4 @@
-import type { ForecastView, WindowView } from "@vibetribe/core";
+import type { ForecastView, TrailPoint, WindowView } from "@vibetribe/core";
 import { describe, expect, it } from "vitest";
 import { forecastStrip } from "../src/sessions/forecast";
 import { limitTile } from "../src/sessions/fromCore";
@@ -30,16 +30,19 @@ const week = (over: Partial<WindowView> = {}): WindowView => ({
   ...over,
 });
 
+/** a trail point first read `agoH` hours before NOW and last read `lastAgoH` hours before it */
+const point = (agoH: number, usedPct: number, lastAgoH = agoH): TrailPoint => ({
+  at: NOW - agoH * H,
+  lastAt: NOW - lastAgoH * H,
+  usedPct,
+});
+
 const view = (over: Partial<ForecastView> = {}): ForecastView => ({
   asOf: NOW,
   ratePerHour: 24,
   outAt: NOW + 1.75 * H,
   endPct: 100,
-  points: [
-    { at: NOW - 2 * H, lastAt: NOW - 2 * H, usedPct: 10 },
-    { at: NOW - H, lastAt: NOW - H, usedPct: 34 },
-    { at: NOW - 0.25 * H, lastAt: NOW - 0.25 * H, usedPct: 58 },
-  ],
+  points: [point(2, 10, 1.5), point(1, 34), point(0.25, 58, 0)],
   ...over,
 });
 
@@ -79,6 +82,7 @@ describe("forecastStrip", () => {
       curve: [
         { t: 0, pct: 0 },
         { t: 0.1, pct: 10 },
+        { t: 0.2, pct: 10 },
         { t: 0.3, pct: 34 },
         { t: 0.45, pct: 58 },
         { t: 0.5, pct: 58 },
@@ -86,6 +90,48 @@ describe("forecastStrip", () => {
       end: { t: 0.85, pct: 100 },
       outFrom: 0.85,
     });
+  });
+
+  it("the curve is flat while a percentage was read again and rises between readings", () => {
+    const m = strip(
+      "5h",
+      fiveHour({ usedPct: 50 }),
+      lasting({ points: [point(2, 10, 1), point(0.5, 50, 0)] }),
+    );
+    expect(m.curve).toEqual([
+      { t: 0, pct: 0 },
+      { t: 0.1, pct: 10 },
+      { t: 0.3, pct: 10 },
+      { t: 0.4, pct: 50 },
+      { t: 0.5, pct: 50 },
+    ]);
+  });
+
+  it("places along the window come in steps of half a percent of its length", () => {
+    const at = (ms: number) =>
+      strip(
+        "5h",
+        fiveHour({ receivedAt: ms }),
+        view({ asOf: ms, outAt: ms + 1.75 * H, points: [point(2, 10, 1.5), point(1, 34)] }),
+      );
+    const m = at(NOW + 44_000);
+    expect(m).toEqual(at(NOW + 1_000));
+    expect(m.curve.at(-1)).toEqual({ t: 0.5, pct: 58 });
+    expect(m).toMatchObject({ end: { t: 0.85, pct: 100 }, outFrom: 0.85 });
+    const next = at(NOW + 46_000);
+    expect(next.curve.at(-1)).toEqual({ t: 0.505, pct: 58 });
+    expect(next).toMatchObject({ end: { t: 0.855, pct: 100 }, outFrom: 0.855 });
+    const days = strip("Week", week(), lasting({ points: [point(50, 20, 49.4)] }));
+    expect(days.curve.slice(1, 3)).toEqual([
+      { t: 0.2, pct: 20 },
+      { t: 0.205, pct: 20 },
+    ]);
+  });
+
+  it("the projected use at the reset is a whole percent", () => {
+    expect(strip("5h", fiveHour(), lasting({ endPct: 72.5 })).end).toEqual({ t: 1, pct: 73 });
+    expect(strip("5h", fiveHour(), lasting({ endPct: 73.49 })).end).toEqual({ t: 1, pct: 73 });
+    expect(strip("5h", fiveHour(), lasting({ endPct: 73.5 })).end).toEqual({ t: 1, pct: 74 });
   });
 
   it("a limit that lasts ends at the reset with the projected use", () => {
@@ -100,7 +146,7 @@ describe("forecastStrip", () => {
     const m = strip(
       "5h",
       fiveHour({ usedPct: 100, level: "red" }),
-      view({ outAt: NOW, points: [{ at: NOW - H, lastAt: NOW - H, usedPct: 100 }] }),
+      view({ outAt: NOW, points: [point(1, 100, 0)] }),
     );
     expect(m.statement).toBe("Used up");
     expect(m.end).toBeNull();
@@ -113,35 +159,31 @@ describe("forecastStrip", () => {
     const m = strip(
       "5h",
       fiveHour({ usedPct: 4, resetsAt: NOW + 4.9 * H }),
-      view({
-        ratePerHour: null,
-        outAt: null,
-        endPct: null,
-        points: [{ at: NOW, lastAt: NOW, usedPct: 4 }],
-      }),
+      view({ ratePerHour: null, outAt: null, endPct: null, points: [point(0, 4)] }),
     );
     expect(m).toMatchObject({ statement: null, speed: null, end: null, outFrom: null, note: null });
     expect(m.curve).toEqual([
       { t: 0, pct: 0 },
-      { t: expect.closeTo(0.02, 5), pct: 4 },
+      { t: 0.02, pct: 4 },
     ]);
   });
 
-  it("the week names the weekday and counts per day", () => {
+  it("the week states weekday and clock without a word and counts per day", () => {
     const m = strip("Week", week(), view({ ratePerHour: 0.8, outAt: NOW + 42.5 * H }));
     expect(m.label).toBe("Week");
-    expect(m.statement).toBe("Out Mon 08:30");
+    expect(m.statement).toBe("Mon 08:30");
     expect(m.speed).toBe("19 %/day");
-    expect(m.outFrom).toBeCloseTo((3.5 * DAY + 42.5 * H) / (7 * DAY), 10);
+    expect(m.outFrom).toBe(0.755);
+    expect(strip("Week", week(), lasting()).statement).toBe("Lasts");
+    const full = strip("Week", week({ usedPct: 100 }), view({ outAt: NOW }));
+    expect(full.statement).toBe("Used up");
   });
 
   it("weekday and clock follow the time zone across midnight", () => {
     const outAt = Date.UTC(2026, 9, 14, 22, 30);
     const w = week({ resetsAt: NOW + 5 * DAY });
-    expect(strip("Week", w, view({ outAt })).statement).toBe("Out Thu 00:30");
-    expect(strip("Week", w, view({ outAt }), {}, "America/New_York").statement).toBe(
-      "Out Wed 18:30",
-    );
+    expect(strip("Week", w, view({ outAt })).statement).toBe("Thu 00:30");
+    expect(strip("Week", w, view({ outAt }), {}, "America/New_York").statement).toBe("Wed 18:30");
     const asOf = Date.UTC(2026, 9, 10, 21, 0);
     const evening = fiveHour({ receivedAt: asOf, resetsAt: asOf + 3 * H });
     expect(strip("5h", evening, view({ asOf, outAt: asOf + 1.5 * H })).statement).toBe("Out 00:30");
@@ -166,11 +208,7 @@ describe("forecastStrip", () => {
       "5h",
       fiveHour(),
       lasting({
-        points: [
-          { at: NOW - 3 * H, lastAt: NOW - 3 * H, usedPct: -5 },
-          { at: NOW - 2 * H, lastAt: NOW - 2 * H, usedPct: 130 },
-          { at: NOW, lastAt: NOW, usedPct: 58 },
-        ],
+        points: [point(3, -5), point(2, 130), point(0, 58)],
         endPct: 140,
       }),
     );
@@ -194,10 +232,7 @@ describe("forecastStrip", () => {
       end: null,
       outFrom: null,
     });
-    expect(signIn.curve).toHaveLength(5);
-
-    const login = strip("Week", week(), view(), { loginLeftMs: 2 * DAY });
-    expect(login).toMatchObject({ note: "Login 2d", stale: false, statement: null, end: null });
+    expect(signIn.curve).toHaveLength(6);
 
     const old = fiveHour({ stale: true, receivedAt: NOW - 0.5 * H });
     const asOf = strip("5h", old, view({ asOf: NOW - 0.5 * H }));
@@ -205,6 +240,36 @@ describe("forecastStrip", () => {
 
     const full = strip("5h", fiveHour({ usedPct: 100, stale: true }), view({ outAt: NOW }));
     expect(full).toMatchObject({ note: "As of 14:00", statement: null, outFrom: null });
+  });
+
+  it("the login warning hides nothing: statement, line ahead and band stay", () => {
+    const login = strip("5h", fiveHour(), view(), { loginLeftMs: 2 * DAY });
+    expect(login).toEqual({ ...strip("5h", fiveHour(), view()), note: "Login 2d" });
+    expect(login).toMatchObject({
+      statement: "Out 15:45",
+      speed: "24 %/h",
+      end: { t: 0.85, pct: 100 },
+      outFrom: 0.85,
+    });
+    const lasts = strip("Week", week(), lasting(), { loginLeftMs: 59 * 60_000 });
+    expect(lasts).toMatchObject({ note: "Login 59m", statement: "Lasts", end: { t: 1, pct: 73 } });
+  });
+
+  it("the login warning on stale data shows no forecast ahead", () => {
+    const old = fiveHour({ stale: true, receivedAt: NOW - 0.5 * H });
+    const m = strip("5h", old, view({ asOf: NOW - 0.5 * H }), { loginLeftMs: 2 * DAY });
+    expect(m).toMatchObject({
+      note: "Login 2d",
+      stale: true,
+      statement: null,
+      end: null,
+      outFrom: null,
+    });
+    expect(strip("5h", null, null, { loginLeftMs: 2 * DAY })).toMatchObject({
+      note: "Login 2d",
+      statement: null,
+      curve: [],
+    });
   });
 
   it("a window without data or a reset time has no curve", () => {
