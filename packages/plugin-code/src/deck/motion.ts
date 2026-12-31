@@ -9,8 +9,8 @@ export interface FrameDemand {
   /** keys breathing now */
   breathing: number;
   /**
-   * wait clocks and running times under one minute, which tick every second; a breathing key's
-   * clock rides on its breath frames
+   * wait clocks and running times under one minute, on keys and strips, which tick every second; a
+   * breathing key's clock rides on its breath frames
    */
   secondClocks: number;
   /** working keys whose dots advance */
@@ -50,6 +50,8 @@ export interface MotionInput {
   inboxClock: SessionView | null;
   /** a working key shows its background jobs in place of its running time (comfortable) */
   jobsReplaceRun: boolean;
+  /** the session on each sessions dial: its strip has no motion but the clock, also next to jobs */
+  strips: readonly SessionView[];
 }
 
 export interface MotionFrame {
@@ -76,12 +78,11 @@ const runsEverySecond = (v: SessionView, now: number, jobsReplaceRun: boolean): 
 export function frameDemand(input: MotionInput, now: number): FrameDemand {
   const calm = input.shown.filter((v) => !input.animated.has(v.id));
   const inbox = input.inboxClock !== null && ticksEverySecond(input.inboxClock, now) ? 1 : 0;
-  const clocks = calm.filter(
-    (v) => ticksEverySecond(v, now) || runsEverySecond(v, now, input.jobsReplaceRun),
-  );
+  const ticking = (views: readonly SessionView[], jobsReplaceRun: boolean): number =>
+    views.filter((v) => ticksEverySecond(v, now) || runsEverySecond(v, now, jobsReplaceRun)).length;
   return {
     breathing: input.shown.length - calm.length,
-    secondClocks: clocks.length + inbox,
+    secondClocks: ticking(calm, input.jobsReplaceRun) + inbox + ticking(input.strips, false),
     working: input.shown.filter((v) => v.state === "working").length,
   };
 }

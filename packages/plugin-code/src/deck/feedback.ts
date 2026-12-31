@@ -29,8 +29,8 @@ export class PressFeedback {
 
   /**
    * Feedback still running at `now`; expired entries are dropped. `sessionOn` names the session a
-   * slot key holds now (undefined for other keys): a slot that changed its session drops the
-   * flash, because "Open…" belongs to the old session.
+   * slot key or sessions dial shows now (undefined for other keys): one that changed its session
+   * drops the flash, because "Open…" belongs to the old session.
    */
   active(
     now: number,

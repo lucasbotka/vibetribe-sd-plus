@@ -36,6 +36,7 @@ describe("frameDemand", () => {
           animated: new Set([a.id]),
           inboxClock: null,
           jobsReplaceRun: true,
+          strips: [],
         },
         T0,
       ),
@@ -46,7 +47,7 @@ describe("frameDemand", () => {
     const a = waiting("a", T0);
     expect(
       frameDemand(
-        { shown: [a], animated: new Set([a.id]), inboxClock: a, jobsReplaceRun: true },
+        { shown: [a], animated: new Set([a.id]), inboxClock: a, jobsReplaceRun: true, strips: [] },
         T0,
       ),
     ).toEqual({
@@ -56,8 +57,10 @@ describe("frameDemand", () => {
     });
     const old = waiting("old", T0 - 120_000);
     expect(
-      frameDemand({ shown: [], animated: none, inboxClock: old, jobsReplaceRun: true }, T0)
-        .secondClocks,
+      frameDemand(
+        { shown: [], animated: none, inboxClock: old, jobsReplaceRun: true, strips: [] },
+        T0,
+      ).secondClocks,
     ).toBe(0);
   });
 
@@ -69,23 +72,46 @@ describe("frameDemand", () => {
       working("unknown"),
     ];
     expect(
-      frameDemand({ shown, animated: none, inboxClock: null, jobsReplaceRun: true }, T0),
+      frameDemand(
+        { shown, animated: none, inboxClock: null, jobsReplaceRun: true, strips: [] },
+        T0,
+      ),
     ).toEqual({ breathing: 0, secondClocks: 2, working: 4 });
   });
 
   it("leaves out a running time whose place the background jobs take", () => {
     const shown = [running("jobs", T0, jobs(2, false)), running("stale", T0, jobs(0, true))];
     const demand = (jobsReplaceRun: boolean) =>
-      frameDemand({ shown, animated: none, inboxClock: null, jobsReplaceRun }, T0);
+      frameDemand({ shown, animated: none, inboxClock: null, jobsReplaceRun, strips: [] }, T0);
     expect(demand(true)).toEqual({ breathing: 0, secondClocks: 0, working: 2 });
     expect(demand(false)).toEqual({ breathing: 0, secondClocks: 2, working: 2 });
+  });
+
+  it("counts each session on a strip by its clock alone, also next to its jobs or while it breathes", () => {
+    const a = waiting("a", T0);
+    const w = running("w", T0, jobs(2, false));
+    const demand = (strips: SessionView[], shown: SessionView[] = []) =>
+      frameDemand(
+        { shown, animated: new Set([a.id]), inboxClock: null, jobsReplaceRun: true, strips },
+        T0,
+      );
+    expect(demand([a, w, w])).toEqual({ breathing: 0, secondClocks: 3, working: 0 });
+    expect(demand([a, w], [a, w])).toEqual({ breathing: 1, secondClocks: 2, working: 1 });
+    const slow = [waiting("old", T0 - 60_000), running("long", T0 - 60_000), working("unknown")];
+    expect(demand(slow)).toEqual({ breathing: 0, secondClocks: 0, working: 0 });
   });
 });
 
 describe("Motion", () => {
   it("advances the working dot every 2 s while the budget allows", () => {
     const m = new Motion(10);
-    const input = { shown: [working("w")], animated: none, inboxClock: null, jobsReplaceRun: true };
+    const input = {
+      shown: [working("w")],
+      animated: none,
+      inboxClock: null,
+      jobsReplaceRun: true,
+      strips: [],
+    };
     expect(m.frame(T0, input).tick).toBe(0);
     expect(m.frame(T0 + WORKING_TICK_MS - 1, input).tick).toBe(0);
     expect(m.frame(T0 + WORKING_TICK_MS, input).tick).toBe(1);
@@ -103,6 +129,7 @@ describe("Motion", () => {
       animated: new Set([a.id, b.id]),
       inboxClock: null,
       jobsReplaceRun: true,
+      strips: [],
     };
     m.frame(T0, busy);
     // 2 x 4 breathing + 1 clock = 9 = budget (10 minus 1 for state changes): dots stand still
@@ -116,13 +143,20 @@ describe("Motion", () => {
         animated: none,
         inboxClock: null,
         jobsReplaceRun: true,
+        strips: [],
       }).tick,
     ).toBe(1);
   });
 
   it("restarts the dot timer after a clock jump backwards", () => {
     const m = new Motion(10);
-    const input = { shown: [working("w")], animated: none, inboxClock: null, jobsReplaceRun: true };
+    const input = {
+      shown: [working("w")],
+      animated: none,
+      inboxClock: null,
+      jobsReplaceRun: true,
+      strips: [],
+    };
     m.frame(T0, input);
     expect(m.frame(T0 - 60_000, input).tick).toBe(0);
     expect(m.frame(T0 - 60_000 + WORKING_TICK_MS, input).tick).toBe(1);

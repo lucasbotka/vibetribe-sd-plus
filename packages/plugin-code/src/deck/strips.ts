@@ -7,6 +7,7 @@ import {
   renderStrip,
   type SessionTile,
   type StripTile,
+  sessionsStrip,
 } from "@vibetribe/render/sessions";
 import type { KeyPlacement } from "./keys";
 import { statusTile } from "./status";
@@ -40,11 +41,17 @@ function limitsStrip(key: KeyPlacement, state: HubState, ctx: TileContext): Stri
 }
 
 /**
- * What a dial's touch strip segment shows for the given hub state: the limits dial's view, extra
- * usage or source health, from the same models as the keys. Null for a role that has no strip. Pure.
+ * What a dial's touch strip segment shows for the given hub state: a session, the limits dial's
+ * view, extra usage or source health, from the same models as the keys. Null for a role that has no strip. Pure.
  */
 export function stripFor(key: KeyPlacement, state: HubState, ctx: TileContext): StripTile | null {
   switch (key.role) {
+    case "sessionsDial":
+      return sessionsStrip(ctx.currentOf?.(key.id) ?? null, {
+        now: ctx.now,
+        clockStepS: ctx.clockStepS ?? 1,
+        flash: ctx.flash?.get(key.id) ?? null,
+      });
     case "limitsDial":
       return limitsStrip(key, state, ctx);
     case "extra":

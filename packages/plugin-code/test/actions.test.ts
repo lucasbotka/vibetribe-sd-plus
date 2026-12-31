@@ -162,7 +162,7 @@ describe("VibeTribeAction", () => {
 });
 
 describe("dials", () => {
-  const dialSetup = (role: "limitsDial" | "extra" | "status" = "status") => {
+  const dialSetup = (role: "sessionsDial" | "limitsDial" | "extra" | "status" = "status") => {
     const deck = new FakeDeck();
     let t = 0;
     const a = new VibeTribeAction(role, deck, () => t);
@@ -195,6 +195,21 @@ describe("dials", () => {
       controller: "Encoder",
     });
     expect(a.manifestId).toBe(ACTION_UUIDS.limitsDial);
+  });
+
+  it("the sessions dial appears without a view, turns and is pressed like the others", () => {
+    const { a, deck } = dialSetup("sessionsDial");
+    expect(a.manifestId).toBe("dev.h2k.vibetribe.sessions-dial");
+    a.onWillAppear(
+      ev<WillAppearEvent>({ coordinates, isDial: true, settings: { view: 2, session: "x" } }),
+    );
+    a.onDialRotate(ev<DialRotateEvent>({ isDial: true, ticks: -2 }));
+    a.onTouchTap(ev<TouchTapEvent>({ isDial: true, hold: true }));
+    expect(deck.appeared).toEqual([
+      { id: "k1", role: "sessionsDial", device: "dev1", row: 0, column: 2, controller: "Encoder" },
+    ]);
+    expect(deck.turns).toEqual([["k1", -2]]);
+    expect(deck.presses).toEqual([["k1", "long"]]);
   });
 
   it("pushing the dial is a press like a key: short, or long from 600 ms", () => {
@@ -284,7 +299,7 @@ describe("registerActions", () => {
     const registered: VibeTribeAction[] = [];
     registerActions(new FakeDeck(), (a) => registered.push(a as VibeTribeAction));
     expect(registered.map((a) => a.manifestId)).toEqual(KEY_ROLES.map((r) => ACTION_UUIDS[r]));
-    expect(registered).toHaveLength(9);
+    expect(registered).toHaveLength(10);
   });
 
   it("wires each action to its own role", () => {

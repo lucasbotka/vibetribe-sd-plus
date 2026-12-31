@@ -23,7 +23,7 @@ export const PROFILES: readonly BundledProfile<KeyRole>[] = [
       ["back", "inbox", "slot", "slot"],
       ["slot", "slot", "slot", "slot"],
     ],
-    dials: [null, "limitsDial", "extra", "status"],
+    dials: ["sessionsDial", "limitsDial", "extra", "status"],
     seed: "plus-",
   },
 ];

@@ -1,6 +1,6 @@
 /**
- * What an action does. Every role is a key except `limitsDial`, which exists only on a dial
- * (Stream Deck +); `extra` and `status` can be either.
+ * What an action does. Every role is a key except `limitsDial` and `sessionsDial`, which exist only
+ * on a dial (Stream Deck +); `extra` and `status` can be either.
  */
 export type KeyRole =
   | "slot"
@@ -11,7 +11,8 @@ export type KeyRole =
   | "status"
   | "home"
   | "credits"
-  | "limitsDial";
+  | "limitsDial"
+  | "sessionsDial";
 
 export const KEY_ROLES: readonly KeyRole[] = [
   "slot",
@@ -23,6 +24,7 @@ export const KEY_ROLES: readonly KeyRole[] = [
   "home",
   "credits",
   "limitsDial",
+  "sessionsDial",
 ];
 
 /** What a limits dial shows: 0 both limits, 1 the 5-hour forecast, 2 the weekly forecast. */

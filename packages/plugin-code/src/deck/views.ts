@@ -2,6 +2,9 @@ import type { DialView, KeyPlacement } from "./keys";
 
 const VIEW_COUNT = 3;
 
+/** The direction of one rotation event; 0 for none (no ticks or a broken count). */
+export const stepOf = (ticks: number): -1 | 0 | 1 => (ticks > 0 ? 1 : ticks < 0 ? -1 : 0);
+
 const isView = (v: unknown): v is DialView => v === 0 || v === 1 || v === 2;
 
 /**
@@ -41,7 +44,7 @@ export class DialViews {
    */
   turn(id: string, ticks: number): DialView | null {
     const view = this.#views.get(id);
-    const step = ticks > 0 ? 1 : ticks < 0 ? -1 : 0;
+    const step = stepOf(ticks);
     if (view === undefined || step === 0) return null;
     const next = ((view + step + VIEW_COUNT) % VIEW_COUNT) as DialView;
     this.#views.set(id, next);

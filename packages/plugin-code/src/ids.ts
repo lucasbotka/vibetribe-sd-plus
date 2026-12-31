@@ -14,6 +14,7 @@ export const ACTION_UUIDS: Record<KeyRole, string> = {
   home: `${PLUGIN_UUID}.home`,
   credits: `${PLUGIN_UUID}.credits`,
   limitsDial: `${PLUGIN_UUID}.limits-dial`,
+  sessionsDial: `${PLUGIN_UUID}.sessions-dial`,
 };
 
 /** `Name` of the manifest's profile entry; `switchToProfile` takes exactly this string. */

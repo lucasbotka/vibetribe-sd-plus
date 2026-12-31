@@ -23,6 +23,7 @@ const NAMES = {
   home: "VibeTribe",
   credits: "API Credits",
   limitsDial: "Limits",
+  sessionsDial: "Sessions",
 };
 
 interface Page {
@@ -277,9 +278,10 @@ describe("Stream Deck + profile", () => {
     expect(keys["0,0"]?.Settings).toEqual({ back: true });
   });
 
-  it("the dials: the first stays free, then limits, extra usage and status", () => {
+  it("the dials: sessions, limits, extra usage and status", () => {
     const dials = plusContent.Controllers[1]?.Actions ?? {};
     expect(Object.entries(dials).map(([place, e]) => `${place}  ${e.UUID}  ${e.Name}`)).toEqual([
+      `0,0  ${ACTION_UUIDS.sessionsDial}  Sessions`,
       `1,0  ${ACTION_UUIDS.limitsDial}  Limits`,
       `2,0  ${ACTION_UUIDS.extra}  Extra Usage`,
       `3,0  ${ACTION_UUIDS.status}  Status`,
@@ -316,7 +318,7 @@ describe("Stream Deck + profile", () => {
     );
     const mk2 = Object.values(content.Controllers[0]?.Actions ?? {}).map((e) => e.ActionID);
     expect(ids.filter((i) => mk2.includes(i ?? ""))).toEqual([]);
-    expect(new Set(ids).size).toBe(11);
+    expect(new Set(ids).size).toBe(12);
   });
 });
 

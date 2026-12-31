@@ -44,6 +44,7 @@ const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as
 
 /** Actions that are more than a key; every other action is `["Keypad"]`. */
 const CONTROLLERS: Record<string, string[]> = {
+  [ACTION_UUIDS.sessionsDial]: ["Encoder"],
   [ACTION_UUIDS.limitsDial]: ["Encoder"],
   [ACTION_UUIDS.extra]: ["Keypad", "Encoder"],
   [ACTION_UUIDS.status]: ["Keypad", "Encoder"],
@@ -93,7 +94,7 @@ describe("manifest", () => {
 describe("dials", () => {
   const byId = (uuid: string) => manifest.Actions.find((a) => a.UUID === uuid);
 
-  it("limits, extra and status draw their strip into the strip layout, with trigger descriptions", () => {
+  it("sessions, limits, extra and status draw their strip into the strip layout, with trigger descriptions", () => {
     for (const uuid of Object.keys(CONTROLLERS)) {
       const encoder = byId(uuid)?.Encoder;
       expect(encoder?.layout, uuid).toBe("layouts/strip.json");
@@ -103,7 +104,22 @@ describe("dials", () => {
     expect(byId(ACTION_UUIDS.status)?.Encoder?.TriggerDescription.LongTouch).toBeDefined();
   });
 
-  it("only the limits dial turns: it names its three views, and its tooltip says so", () => {
+  it("the sessions dial turns through the sessions, opens the shown one and marks it seen", () => {
+    expect(byId(ACTION_UUIDS.sessionsDial)).toMatchObject({
+      UUID: "dev.h2k.vibetribe.sessions-dial",
+      Name: "Sessions",
+      Encoder: {
+        TriggerDescription: {
+          Rotate: "Next or previous session",
+          Push: "Open session",
+          Touch: "Open session",
+          LongTouch: "Mark as seen",
+        },
+      },
+    });
+  });
+
+  it("the limits dial turns too: it names its three views, and its tooltip says so", () => {
     const rotate = (uuid: string) => byId(uuid)?.Encoder?.TriggerDescription.Rotate;
     expect(rotate(ACTION_UUIDS.limitsDial)).toBe("Limits, 5h forecast, weekly forecast");
     expect(byId(ACTION_UUIDS.limitsDial)?.Encoder?.TriggerDescription).toEqual({

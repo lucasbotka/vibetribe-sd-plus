@@ -22,6 +22,7 @@ import type { KeyPlacement } from "./keys";
 import { deckMirror } from "./mirror";
 import { Motion } from "./motion";
 import type { DeckCommand } from "./press";
+import { SessionDials } from "./session-dials";
 import { SessionPress } from "./session-press";
 import { DeckSlots } from "./slots";
 import { type Face, faceOf, renderFace } from "./strips";
@@ -57,6 +58,7 @@ export class Deck {
   readonly #tileOptions: { timeZone?: string; platform?: Platform };
   readonly #feedback = new PressFeedback();
   readonly #views = new DialViews();
+  readonly #dials = new SessionDials();
   readonly #motion: Motion;
   readonly #variant: Variant;
   readonly #sessionPress: SessionPress;
@@ -88,6 +90,7 @@ export class Deck {
   keyAppeared(p: KeyPlacement, now: number): void {
     if (!this.#keys.add(p, now)) return;
     this.#views.appeared(p);
+    this.#dials.appeared(p);
     this.#frames.forget(p.id);
     // keys of a page reappear one by one: no promotion before update or tick (the first would lose its session)
     this.#slots.sync(this.#state, now, false);
@@ -100,6 +103,7 @@ export class Deck {
     this.#frames.remove(id);
     this.#feedback.forget(id);
     this.#views.forget(id);
+    this.#dials.forget(id);
     // a waiting session on the hidden key counts as "+N" at once
     this.#render(now);
   }
@@ -128,11 +132,14 @@ export class Deck {
     if (!key || !this.#state) return out;
     const views = this.#state.sessions;
     switch (key.role) {
-      case "slot": {
-        // the session the key showed in its last accepted image, not the slot table: a promotion
-        // can swap the slot between two frames, and a press must act on what the user saw
+      case "slot":
+      case "sessionsDial": {
+        // the session of the last accepted image, not the slot table or the dial's selection: both
+        // can change between two frames, and a press must act on what the user saw
         const view = this.#view(this.#frames.subjectOf(id));
-        if (view) out.push(...this.#sessionPress.shown(id, view, kind, now));
+        if (!view) break;
+        this.#dials.hold(id, view.id, now, views);
+        out.push(...this.#sessionPress.shown(id, view, kind, now));
         break;
       }
       case "inbox": {
@@ -172,10 +179,14 @@ export class Deck {
   }
 
   /**
-   * One rotation event of a dial. Only the limits dial turns: it steps to its next view, is redrawn
-   * as a state change, and asks the adapter to save the view; every other id returns nothing.
+   * One rotation event of a dial. The sessions dial steps to the next session, the limits dial to
+   * its next view, which it asks the adapter to save; every other id does nothing.
    */
   turn(id: string, ticks: number, now: number): DeckCommand[] {
+    if (this.#dials.turn(id, ticks, now, this.#state?.sessions ?? [])) {
+      this.#render(now);
+      return [];
+    }
     const view = this.#views.turn(id, ticks);
     if (view === null) return [];
     this.#render(now);
@@ -218,15 +229,19 @@ export class Deck {
     // a breathing home key wants as many frames as a breathing slot key
     const homes = breathingHomes(this.#keys.all(), views, animated);
     const demand = [...shownViews, ...homes];
+    const onDials = this.#dials.current(now, views);
     const motion = this.#motion.frame(now, {
       shown: demand,
       animated,
       inboxClock,
       jobsReplaceRun: this.#variant === "comfortable",
+      strips: [...onDials.values()].flatMap((c) => (c ? [c.session] : [])),
     });
     const sessionOn = (keyId: string): string | null | undefined => {
       const index = this.#keys.indexOf(keyId);
-      return index >= 0 ? this.#slots.idAt(index) : undefined;
+      if (index >= 0) return this.#slots.idAt(index);
+      const onDial = onDials.get(keyId);
+      return onDial === undefined ? undefined : (onDial?.session.id ?? null);
     };
     // headroom per second: 4 frames per breathing key plus one for state changes
     const breathing = demand.filter((v) => animated.has(v.id)).length;
@@ -239,6 +254,7 @@ export class Deck {
       ...this.#tileOptions,
       ...this.#feedback.active(now, sessionOn),
       viewOf: (id: string) => this.#views.of(id),
+      currentOf: (id: string) => onDials.get(id) ?? null,
       tick: motion.tick,
       clockStepS: motion.clockStepS,
     };
@@ -250,7 +266,7 @@ export class Deck {
           ? !key.back && homes.length > 0
           : slotIndex >= 0 && animated.has(slotIds[slotIndex] ?? "");
       this.#frames.draw(key.id, () => faceOf(key, slotIndex, state, ctx), {
-        ...(slotIndex >= 0 ? { subject: slotIds[slotIndex] ?? null } : {}),
+        subject: sessionOn(key.id),
         breathes,
       });
     }

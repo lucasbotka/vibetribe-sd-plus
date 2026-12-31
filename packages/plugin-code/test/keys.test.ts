@@ -14,6 +14,7 @@ describe("key roles", () => {
       "limit5h",
       "limitWeek",
       "limitsDial",
+      "sessionsDial",
       "slot",
       "status",
     ]);
@@ -34,8 +35,10 @@ describe("defaultMk2Layout", () => {
     expect(keys.filter((k) => k.role === "slot")).toHaveLength(10);
     expect(keys[14]).toEqual({ id: "mk2:2:4", role: "slot", device: "mk2", row: 2, column: 4 });
     expect(new Set(keys.map((k) => k.role))).toEqual(
-      // the home and API credits keys are placed by the user, the limits dial is no key
-      new Set(KEY_ROLES.filter((r) => r !== "home" && r !== "credits" && r !== "limitsDial")),
+      // the home and API credits keys are placed by the user, the dials are no keys
+      new Set(
+        KEY_ROLES.filter((r) => !["home", "credits", "limitsDial", "sessionsDial"].includes(r)),
+      ),
     );
   });
 

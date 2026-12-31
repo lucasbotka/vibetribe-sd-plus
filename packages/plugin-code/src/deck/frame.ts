@@ -2,8 +2,8 @@ import { FRAME_PRIORITY, type FramePriority } from "@vibetribe/deck";
 import type { SessionTile, StripTile } from "@vibetribe/render/sessions";
 
 /**
- * What a tile says apart from its clocks: wait and run times (slot and inbox top), breathing level, reset
- * countdown and the stale/reset notes change without any event. Only a change of this signature
+ * What a tile says apart from its clocks: wait and run times (slot, inbox top and sessions strip),
+ * breathing level, reset countdown and the stale/reset notes change without any event. Only a change of this signature
  * is a state frame. A forecast has no clock but its note.
  */
 export function contentSignature(tile: SessionTile | StripTile): string {
@@ -29,6 +29,9 @@ export function contentSignature(tile: SessionTile | StripTile): string {
     copy.week = { ...clockless(tile.week), pacePct: null };
   } else if (tile.kind === "extra" || tile.kind === "forecast") {
     delete copy.note;
+  } else if (tile.kind === "sessions") {
+    if (tile.shown)
+      copy.shown = { ...tile.shown, session: { ...tile.shown.session, wait: null, run: null } };
   } else if (tile.kind === "home") {
     if (tile.top) copy.top = { state: tile.top.state };
   }

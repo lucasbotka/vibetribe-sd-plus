@@ -167,6 +167,30 @@
       ]
     },
     {
+      "UUID": "dev.h2k.vibetribe.sessions-dial",
+      "Name": "Sessions",
+      "Tooltip": "One session in the touch strip, the most urgent first; turning steps through all of them, press or tap opens the one shown, hold marks it as seen.",
+      "Icon": "imgs/actions/slot",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "TriggerDescription": {
+          "Rotate": "Next or previous session",
+          "Push": "Open session",
+          "Touch": "Open session",
+          "LongTouch": "Mark as seen"
+        }
+      },
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/keys/empty",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
       "UUID": "dev.h2k.vibetribe.limits-dial",
       "Name": "Limits",
       "Tooltip": "5-hour and weekly limits with pace marker in the touch strip; turning shows the forecast for each limit, press or tap reloads the limits.",

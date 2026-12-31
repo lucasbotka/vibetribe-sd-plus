@@ -2,6 +2,7 @@ import {
   type InboxSummary,
   loginLeft,
   needsAttention,
+  type SelectedSession,
   type SessionView,
   waitingInOrder,
 } from "@vibetribe/core";
@@ -58,6 +59,8 @@ export interface TileContext {
   platform?: Platform;
   /** the view of a limits dial by its id (Deck `DialViews`); absent = the limits view */
   viewOf?: (dialId: string) => DialView;
+  /** the session on a sessions dial by its id (Deck `SessionDials`); null or absent = none */
+  currentOf?: (dialId: string) => SelectedSession | null;
 }
 
 /**
@@ -194,7 +197,8 @@ export function tileFor(
     case "credits":
       return { kind: "credits" };
     case "limitsDial":
-      // a dial only (`stripFor`); never drawn on a key
+    case "sessionsDial":
+      // dials only (`stripFor`); never drawn on a key
       return { kind: "empty" };
   }
 }
